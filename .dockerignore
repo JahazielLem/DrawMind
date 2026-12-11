@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+**/data
+apps/web/public/fonts
+.git
+.claude
+*.log

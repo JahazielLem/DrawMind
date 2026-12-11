@@ -1,0 +1,14 @@
+{
+  "name": "DrawMind",
+  "short_name": "DrawMind",
+  "description": "Self-hosted whiteboard for styled and hand-drawn diagrams, with icons, layers, Mermaid, AI agents and git.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060d1a",
+  "theme_color": "#0b1a33",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

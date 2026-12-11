@@ -1,0 +1,37 @@
+services:
+  drawmind:
+    build: .
+    image: drawmind:latest
+    container_name: drawmind
+    restart: unless-stopped
+    ports:
+      - "3210:3210"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3210}
+      # Built-in AI generator (optional). Agents can also use the MCP endpoint without it.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DRAWMIND_AI_MODEL: ${DRAWMIND_AI_MODEL:-claude-opus-5-5}
+      # Optional: protect the API and MCP endpoint with a token
+      DRAWMIND_TOKEN: ${DRAWMIND_TOKEN:-}
+    volumes:
+      - drawmind-data:/data
+      # Use a git repository from the host for a project (folder name = project slug):
+      # - ./my-diagrams:/data/repos/workspace
+      # SSH keys for git@ remotes:
+      # - ~/.ssh:/root/.ssh:ro
+
+  # Optional: self-hosted Forgejo to keep diagram repositories on your own server.
+  # Start with: docker compose --profile forgejo up -d
+  forgejo:
+    profiles: ["forgejo"]
+    image: codeberg.org/forgejo/forgejo:11
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+      - "2222:22"
+    volumes:
+      - forgejo-data:/data
+
+volumes:
+  drawmind-data:
+  forgejo-data:

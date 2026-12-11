@@ -1,0 +1,31 @@
+{
+  "name": "@drawmind/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "mcp:stdio": "tsx src/mcp-stdio.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/static": "^11.0.0",
+    "@iconify-json/logos": "^1.2.21",
+    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/mdi": "^1.2.3",
+    "@iconify-json/simple-icons": "^1.2.106",
+    "@iconify-json/tabler": "^1.2.50",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "fastify": "^5.12.9",
+    "simple-git": "^4.3.0",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

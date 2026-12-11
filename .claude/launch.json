@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@drawmind/server"],
+      "port": 3210
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@drawmind/web"],
+      "port": 5173
+    },
+    {
+      "name": "server-alt",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set PORT=3211&& npm run dev -w @drawmind/server"],
+      "port": 3211
+    },
+    {
+      "name": "web-alt",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DRAWMIND_API=http://localhost:3211&& npm run dev -w @drawmind/web -- --port 5174 --force"],
+      "port": 5174
+    }
+  ]
+}

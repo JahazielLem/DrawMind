@@ -1,0 +1,19 @@
+{
+  "name": "drawmind",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @drawmind/server & npm run dev -w @drawmind/web",
+    "dev:web": "npm run dev -w @drawmind/web",
+    "dev:server": "npm run dev -w @drawmind/server",
+    "build": "npm run build -w @drawmind/web",
+    "start": "npm run start -w @drawmind/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "mcp": "node bin/drawmind-mcp.mjs"
+  }
+}
