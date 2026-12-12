@@ -29,6 +29,7 @@ import { iconSets, initIcons, renderIconSvg, resolveIcon, searchIcons } from "./
 import { aiStatus, AiNotConfiguredError, AiRefusalError, generateSpec } from "./ai.js";
 import { createMcpServer } from "./mcp.js";
 import * as git from "./git.js";
+import { timeline } from "./timeline.js";
 
 initIcons();
 ensureDefaultProject();
@@ -191,6 +192,10 @@ app.post("/api/diagrams/:id/apply-mermaid", async (req, reply) => {
 // versions (snapshots stored in the database)
 app.get("/api/diagrams/:id/versions", async (req) => listVersions((req.params as any).id));
 app.post("/api/diagrams/:id/versions", async (req, reply) => snapshot((req.params as any).id, (req.body as any)?.message) ?? notFound(reply));
+app.get("/api/diagrams/:id/timeline", async (req, reply) => {
+  const q = req.query as { limit?: string; commits?: string };
+  return (await timeline((req.params as any).id, { limit: q.limit ? Number(q.limit) : undefined, includeCommits: q.commits !== "0" })) ?? notFound(reply);
+});
 app.get("/api/diagrams/:id/versions/:vid", async (req, reply) => getVersion((req.params as any).id, Number((req.params as any).vid)) ?? notFound(reply));
 app.post("/api/diagrams/:id/versions/:vid/restore", async (req, reply) => {
   const d = restoreVersion((req.params as any).id, Number((req.params as any).vid));

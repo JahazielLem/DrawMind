@@ -519,7 +519,7 @@ export class Board {
   }
 
   /** Insert canonical elements centered in the viewport (or at their position). */
-  insert(elements: any[], files: Record<string, any> = {}, opts: { center?: boolean; select?: boolean; replace?: boolean } = {}) {
+  insert(elements: any[], files: Record<string, any> = {}, opts: { center?: boolean; select?: boolean; replace?: boolean; below?: boolean } = {}) {
     if (!this.api) return;
     const fileList = Object.values(files);
     if (fileList.length) this.api.addFiles(fileList as any);
@@ -530,8 +530,14 @@ export class Board {
       const maxX = Math.max(...els.map((e) => e.x + e.width));
       const maxY = Math.max(...els.map((e) => e.y + e.height));
       const c = this.viewportCenter();
-      const dx = c.x - (minX + maxX) / 2;
-      const dy = c.y - (minY + maxY) / 2;
+      let dx = c.x - (minX + maxX) / 2;
+      let dy = c.y - (minY + maxY) / 2;
+      const existing = opts.below && !opts.replace ? this.api.getSceneElements() : [];
+      if (existing.length) {
+        // under the current drawing, left-aligned with it
+        dx = Math.min(...existing.map((e: any) => e.x)) - minX;
+        dy = Math.max(...existing.map((e: any) => e.y + e.height)) + 120 - minY;
+      }
       els = els.map((e) => ({ ...e, x: e.x + dx, y: e.y + dy }));
     }
     if (this.state.activeLayer !== "base")
@@ -553,11 +559,12 @@ export class Board {
     if (opts.replace) setTimeout(() => this.api?.scrollToContent(undefined, { fitToContent: true, animate: true }), 50);
   }
 
-  async insertSpec(spec: DiagramSpec, opts: { style?: string; replace?: boolean } = {}) {
+  async insertSpec(spec: DiagramSpec, opts: { style?: string; replace?: boolean; below?: boolean } = {}) {
     const built = await api("/api/build", { method: "POST", json: { spec, style: opts.style } });
     if (opts.replace) this.setCanvasBackground(built.canvas, built.lockColors);
     else if (!this.api?.getSceneElements().length) this.setCanvasBackground(built.canvas, built.lockColors);
-    this.insert(built.elements, built.files, { replace: opts.replace });
+    this.insert(built.elements, built.files, { replace: opts.replace, below: opts.below });
+    if (opts.below) setTimeout(() => this.api?.scrollToContent(undefined, { fitToContent: true, animate: true }), 50);
     return built;
   }
 

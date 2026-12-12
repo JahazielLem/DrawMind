@@ -3,6 +3,7 @@ import { api, type ProjectInfo } from "../api";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
 import { useBoard } from "../App";
+import { TimelineSection } from "./Timeline";
 import { KIND_COLOR, describe, focusChange, startDiff, stopDiff, useDiff } from "../diffview";
 
 const fmt = (t: number | string) => new Date(t).toLocaleString();
@@ -118,6 +119,7 @@ export function HistoryPanel() {
           </ul>
         </Section>
       )}
+      {state.diagramId && <TimelineSection diagramId={state.diagramId} projectId={state.projectId} path={state.path} name={state.name} style={state.style} />}
       <Section title="Diagram versions">
         <div className="dm-row">
           <input placeholder="Version name" value={msg} onChange={(e) => setMsg(e.target.value)} />

@@ -44,6 +44,7 @@ import {
 } from "./diagrams.js";
 import { iconSets, searchIcons } from "./icons.js";
 import * as git from "./git.js";
+import { timeline } from "./timeline.js";
 
 const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: typeof data === "string" ? data : JSON.stringify(data, null, 2) }] });
 const fail = (msg: string) => ({ content: [{ type: "text" as const, text: msg }], isError: true });
@@ -427,6 +428,21 @@ export function createMcpServer() {
       if (!changed.length) return ok({ moved: 0, note: "Nothing to arrange (needs at least two shapes)." });
       const saved = saveDiagram(diagramId, { elements: mergeElements(doc.elements, changed), source: "mcp", baseVersion: doc.version });
       return ok({ moved: changed.length, version: saved?.version, url: url(diagramId) });
+    },
+  );
+
+  server.registerTool(
+    "get_timeline",
+    {
+      title: "Change timeline",
+      description:
+        "The history of a diagram for architecture reviews: saved versions and git commits in time order, each with counts and " +
+        "highlights of what changed since the previous entry (e.g. \"Added Redis\", \"Changed API (text)\"). Unchanged autosaves are skipped.",
+      inputSchema: { diagramId: z.string(), limit: z.number().optional().describe("most recent entries to return (default 30)"), includeCommits: z.boolean().optional() },
+    },
+    async ({ diagramId, limit, includeCommits }) => {
+      const t = await timeline(diagramId, { limit, includeCommits });
+      return t ? ok(t) : fail("Diagram not found");
     },
   );
 

@@ -15,10 +15,11 @@ Workflow that gives good results:
    - `apply_spec` for new or restructured diagrams. You describe nodes, edges and groups, and DrawMind does the layout and styling. Prefer it over placing elements by hand.
    - `apply_mermaid` when the user gives Mermaid (flowcharts get the full styling and icons).
    - `use_template` to start from a template (`list_templates`), then adapt it.
+   - `diagram_from_code` to draw a project's `docker-compose.yml`, `*.tf` or `package.json` files (read them, pass their contents).
    - `add_elements` / `update_elements` for small edits to an existing drawing, such as moving, recoloring or relabeling an element.
    - `auto_layout` to tidy a drawing after manual edits.
 5. Read the result back with `get_diagram` (spec + Mermaid + compact elements) to check it.
-6. Run `save_version` before large rewrites; `compare_versions` reports what changed since then. Use `git` for commit/push/pull of the project when the user asks.
+6. Run `save_version` before large rewrites; `compare_versions` reports what changed since then and `get_timeline` gives the whole history. Use `git` for commit/push/pull of the project when the user asks.
 
 Changes show up live in every open browser tab, so tell the user to look at the page rather than describing the diagram at length.
 
