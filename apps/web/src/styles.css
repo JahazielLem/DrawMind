@@ -286,6 +286,7 @@ html.dm-dark body {
   font-size: 12px;
   color: var(--dm-muted);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .dm-hint code,
 .dm-code {

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { STYLE_PRESETS, buildDiagram, elementsToMermaid, elementsToSpec, mermaidToSpec, DRAWING_GUIDE, type DiagramSpec } from "@drawmind/core";
 import { config } from "./config.js";
-import { db, ensureDefaultProject, newId, publicProject, slugify, DIAGRAM_EXT_RE, type ProjectRow } from "./db.js";
+import { db, ensureDefaultProject, newId, publicProject, setSetting, slugify, DIAGRAM_EXT_RE, type ProjectRow } from "./db.js";
 import {
   applyMermaid,
   applySpec,
@@ -20,6 +20,7 @@ import {
   listVersions,
   presence,
   restoreVersion,
+  selectedStyle,
   saveDiagram,
   snapshot,
   updateDiagramMeta,
@@ -211,11 +212,18 @@ app.get("/api/icons/:set/:name", async (req, reply) => {
   return svg;
 });
 app.get("/api/styles", async () => STYLE_PRESETS);
+/** Local preferences shared with agents (e.g. the selected style). */
+app.get("/api/preferences", async () => ({ style: selectedStyle() }));
+app.put("/api/preferences", async (req) => {
+  const b = req.body as { style?: string };
+  if (b.style && STYLE_PRESETS.some((p) => p.id === b.style)) setSetting("style", b.style);
+  return { style: selectedStyle() };
+});
 /** Render a spec / Mermaid flowchart to elements without saving (used by the editor). */
 app.post("/api/build", async (req, reply) => {
   const b = req.body as { spec?: DiagramSpec; mermaid?: string; style?: string };
   const spec = b.spec ?? (b.mermaid ? mermaidToSpec(b.mermaid) : null);
-  if (!spec) return reply.code(400).send({ error: "spec o mermaid requerido" });
+  if (!spec) return reply.code(400).send({ error: "spec or mermaid required" });
   const r = buildDiagram(spec, { style: b.style, icons: resolveIcon });
   return { elements: r.elements, files: r.files, bounds: r.bounds, preset: r.preset.id, canvas: r.preset.canvas, lockColors: r.preset.lockColors, spec };
 });

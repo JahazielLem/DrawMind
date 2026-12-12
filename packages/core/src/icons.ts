@@ -32,7 +32,7 @@ export const ICON_SETS: IconSetInfo[] = [
   { prefix: "lucide", name: "Lucide", palette: false },
   { prefix: "tabler", name: "Tabler", palette: false },
   { prefix: "mdi", name: "Material Design", palette: false },
-  { prefix: "simple-icons", name: "Simple Icons (marcas)", palette: false },
+  { prefix: "simple-icons", name: "Simple Icons (brands)", palette: false },
   { prefix: "logos", name: "Logos (color)", palette: true },
 ];
 

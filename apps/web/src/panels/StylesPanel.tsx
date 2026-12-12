@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { CaptureUpdateAction, restoreElements } from "../editor";
 import { FONT, STYLE_PRESETS, VARIANTS, getPreset, iconFileId, type StylePreset, type Variant } from "@drawmind/core";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
 import { useBoard } from "../App";
-import { currentStyle } from "./IconsPanel";
 
 const VARIANT_LABEL: Record<Variant, string> = {
   default: "Default",
@@ -43,12 +41,12 @@ function presetPatch(p: StylePreset, el: any, variant?: Variant) {
 
 export function StylesPanel() {
   const state = useBoard();
-  const [styleId, setStyleId] = useState(currentStyle);
+  const styleId = state.style;
   const preset = getPreset(styleId);
 
   const choose = (id: string) => {
-    setStyleId(id);
-    localStorage.setItem("dm-style", id);
+    board.setStyle(id);
+    toast(`New shapes use "${getPreset(id).name}"`);
   };
 
   const targets = (all = false) => {
@@ -88,22 +86,8 @@ export function StylesPanel() {
   };
 
   const setDefaults = () => {
-    const api = board.api!;
-    const v = preset.variants.default;
-    board.engine.setCurrentFromCanon(v.stroke, v.fill);
-    api.updateScene({
-      appState: {
-        currentItemRoughness: preset.roughness,
-        currentItemFontFamily: preset.fontFamily,
-        currentItemStrokeWidth: preset.strokeWidth,
-        currentItemFillStyle: preset.fillStyle,
-        currentItemRoundness: preset.rounded ? "round" : "sharp",
-        currentItemStrokeColor: board.engine.currentDisp.stroke,
-        currentItemBackgroundColor: board.engine.currentDisp.bg,
-      } as any,
-      captureUpdate: CaptureUpdateAction.NEVER,
-    });
-    toast(`New elements will use "${preset.name}"`);
+    board.applyDrawingDefaults();
+    toast(`Drawing defaults reset to "${preset.name}"`);
   };
 
   const sketch = (hand: boolean) => {
@@ -161,7 +145,7 @@ export function StylesPanel() {
           </button>
         </div>
         <button className="dm-btn dm-btn--wide" onClick={setDefaults}>
-          <Icon name="lucide:pencil-ruler" /> Use as default drawing style
+          <Icon name="lucide:pencil-ruler" /> Reset drawing colors & stroke
         </button>
       </Section>
 

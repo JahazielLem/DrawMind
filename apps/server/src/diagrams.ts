@@ -3,12 +3,13 @@ import {
   buildDiagram,
   elementsToMermaid,
   elementsToSpec,
+  getPreset,
   mergeElements,
   mermaidToSpec,
   type DiagramSpec,
   type El,
 } from "@drawmind/core";
-import { db, newId, slugify, DIAGRAM_EXT, DIAGRAM_EXT_RE, type DiagramRow, type ProjectRow } from "./db.js";
+import { db, newId, slugify, getSetting, DIAGRAM_EXT, DIAGRAM_EXT_RE, type DiagramRow, type ProjectRow } from "./db.js";
 import { resolveIcon } from "./icons.js";
 
 export const bus = new EventEmitter();
@@ -97,7 +98,7 @@ export function createDiagram(input: {
     input.name,
     path,
     JSON.stringify(elements),
-    JSON.stringify(input.appState ?? {}),
+    JSON.stringify(input.appState ?? emptyCanvasFor(selectedStyle())),
     JSON.stringify(input.files ?? {}),
     JSON.stringify(input.meta ?? {}),
     elements.filter((e) => !e.isDeleted).length,
@@ -221,6 +222,36 @@ export function restoreVersion(id: string, vid: number) {
 
 // ------------------------------------------------------- AI / agents ----
 
+/** Canvas of a new, empty diagram in a style. */
+function emptyCanvasFor(style: string) {
+  const p = getPreset(style);
+  return { viewBackgroundColor: p.canvas, dmBackgroundLocked: p.lockColors };
+}
+
+/** The style the user selected in the app (Styles panel). */
+export function selectedStyle(): string {
+  return getSetting<string>("style") ?? "neon";
+}
+
+/** Most used preset among a diagram's elements, if any. */
+export function diagramStyle(doc: DiagramDoc | null): string | undefined {
+  const counts = new Map<string, number>();
+  for (const e of doc?.elements ?? []) {
+    const p = (e as any).customData?.dm?.preset;
+    if (p && !e.isDeleted) counts.set(p, (counts.get(p) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+/**
+ * Style used when an agent does not ask for one: adding to a styled diagram keeps
+ * its style, otherwise the style the user selected in the app.
+ */
+export function resolveStyle(explicit: string | undefined, doc: DiagramDoc | null, mode?: "append" | "replace") {
+  if (explicit) return explicit;
+  return (mode !== "replace" && diagramStyle(doc)) || selectedStyle();
+}
+
 export function applySpec(
   id: string,
   spec: DiagramSpec,
@@ -235,7 +266,8 @@ export function applySpec(
     const minY = Math.min(...live.map((e) => e.y));
     origin = { x: maxX + 160, y: minY };
   }
-  const built = buildDiagram(spec, { style: opts.style, origin, icons: resolveIcon });
+  const style = resolveStyle(opts.style ?? spec.style, doc, opts.mode);
+  const built = buildDiagram(spec, { style, origin, icons: resolveIcon });
   let elements: El[];
   if (opts.mode === "replace") {
     elements = [...doc.elements.map((e) => ({ ...e, isDeleted: true, version: (e.version ?? 1) + 1 })), ...built.elements];

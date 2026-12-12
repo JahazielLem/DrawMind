@@ -56,7 +56,7 @@ export const DiagramSpecSchema = z.object({
   style: z
     .string()
     .optional()
-    .describe("Style preset id: neon | graphite | sketch | blueprint | clean-light | pastel-sketch"),
+    .describe("Style preset id (neon | graphite | sketch | blueprint | clean-light | pastel-sketch). Leave it out to use the style the user selected in the app; set it only when the user asks for a specific look."),
   edgeRouting: z.enum(["orthogonal", "curved", "straight"]).optional(),
   nodes: z.array(SpecNode),
   edges: z.array(SpecEdge),
@@ -100,6 +100,9 @@ it out automatically (dagre) and renders it in the chosen style preset.
 - Edge labels should be 1-3 words. Use style 'dashed' for optional/async links.
 
 ## Style presets
+Leave "style" out unless the user asks for a specific look: DrawMind then uses
+the style the user selected in the app, or the existing style of the diagram
+you are adding to.
 - neon: navy boxes, neon cyan borders, dark canvas (architecture, org charts)
 - graphite: graphite cards with cyan icons (components, products)
 - sketch: classic hand-drawn whiteboard look

@@ -37,7 +37,15 @@ function useThemePref() {
     document.documentElement.classList.toggle("dm-dark", dark);
     board.setDark(dark);
   }, [pref, dark]);
-  return { pref, setPref, dark };
+  // based on the latest state, so quick repeated toggles never read a stale value
+  const toggle = useCallback(() => {
+    setPref((p) => {
+      const sys = matchMedia("(prefers-color-scheme: dark)").matches;
+      const isDark = p === "dark" || (p === "system" && sys);
+      return isDark ? "light" : "dark";
+    });
+  }, []);
+  return { pref, setPref, dark, toggle };
 }
 
 function routeId() {
@@ -84,10 +92,10 @@ export default function App() {
   }, [ready, openFromRoute]);
 
   useEffect(() => {
-    const fn = () => theme.setPref(theme.dark ? "light" : "dark");
+    const fn = () => theme.toggle();
     window.addEventListener("dm-toggle-theme", fn);
     return () => window.removeEventListener("dm-toggle-theme", fn);
-  }, [theme]);
+  }, [theme.toggle]);
 
   // flush pending changes when leaving
   useEffect(() => {
@@ -113,6 +121,10 @@ export default function App() {
       if (k === "f") {
         e.preventDefault();
         setFilesOpen((v) => !v);
+      } else if (k === "d") {
+        e.preventDefault();
+        e.stopPropagation();
+        window.dispatchEvent(new CustomEvent("dm-toggle-theme"));
       } else if (map[k]) {
         e.preventDefault();
         board.api?.toggleSidebar({ name: SIDEBAR, tab: map[k], force: true });
@@ -152,10 +164,10 @@ export default function App() {
             <span className={`dm-status dm-status--${state.status}`} title={`v${state.version}`}>{statusLabel}</span>
             <button
               className="dm-btn dm-btn--icon"
-              title="Theme (System / Light / Dark)"
-              onClick={() => theme.setPref(theme.pref === "system" ? (theme.dark ? "light" : "dark") : theme.pref === "dark" ? "light" : "system")}
+              title={`Switch to ${theme.dark ? "light" : "dark"} theme (Alt+Shift+D)${theme.pref === "system" ? " — currently following the system" : ""}`}
+              onClick={theme.toggle}
             >
-              <Icon name={theme.pref === "system" ? "lucide:monitor" : theme.dark ? "lucide:moon" : "lucide:sun"} />
+              <Icon name={theme.dark ? "lucide:moon" : "lucide:sun"} />
             </button>
             <button className="dm-btn" title="DrawMind panels" onClick={() => board.api?.toggleSidebar({ name: SIDEBAR })}>
               <Icon name="lucide:panel-right" /> DrawMind

@@ -3,7 +3,7 @@ import { STYLE_PRESETS, elementsToSpec, specToMermaid, type DiagramSpec } from "
 import { api } from "../api";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
-import { currentStyle } from "./IconsPanel";
+import { useBoard } from "../App";
 
 const EXAMPLES = [
   "Org chart of an AI agent team: Project Owner on top, an architect agent below, then backend and frontend agents, and a shared repository at the bottom",
@@ -14,7 +14,8 @@ const EXAMPLES = [
 
 export function AiPanel() {
   const [prompt, setPrompt] = useState("");
-  const [style, setStyle] = useState(currentStyle);
+  const { style } = useBoard();
+  const setStyle = (id: string) => board.setStyle(id);
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ configured: boolean; model: string } | null>(null);

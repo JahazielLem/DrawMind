@@ -8,7 +8,7 @@ import { useBoard } from "../App";
 type Mode = "icon" | "tile" | "card";
 
 export function currentStyle() {
-  return localStorage.getItem("dm-style") ?? "neon";
+  return board.state.style;
 }
 
 async function svgFile(name: string, color: string) {
@@ -26,17 +26,24 @@ export function IconsPanel() {
   const [total, setTotal] = useState(0);
   const [mode, setMode] = useState<Mode>("icon");
   const [size, setSize] = useState(48);
-  const [lock, setLock] = useState(false);
-  const preset = getPreset(currentStyle());
-  const [color, setColor] = useState(() => localStorage.getItem("dm-icon-color") ?? "#1e1e1e");
+  const preset = getPreset(state.style);
+  // icons follow the selected style until the user picks another color
+  const [color, setColor] = useState(() => localStorage.getItem(`dm-icon-color:${state.style}`) ?? preset.variants.primary.icon);
+  const [lock, setLock] = useState(preset.lockColors);
+  useEffect(() => {
+    setColor(localStorage.getItem(`dm-icon-color:${state.style}`) ?? preset.variants.primary.icon);
+    setLock(preset.lockColors);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.style]);
   const dq = useDebounced(q, 200);
 
   useEffect(() => {
     api("/api/icons/sets").then(setSets).catch(() => {});
   }, []);
-  useEffect(() => {
-    localStorage.setItem("dm-icon-color", color);
-  }, [color]);
+  const pickColor = (c: string) => {
+    setColor(c);
+    localStorage.setItem(`dm-icon-color:${state.style}`, c);
+  };
   useEffect(() => {
     const params = new URLSearchParams({ q: dq, set, limit: "180" });
     api(`/api/icons/search?${params}`).then((r) => {
@@ -61,7 +68,7 @@ export function IconsPanel() {
         const label = name.split(":")[1].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
         await board.insertSpec(
           { nodes: [{ id: "n", label, sublabel: mode === "card" ? "Description" : undefined, icon: name, shape: mode === "tile" ? "icon" : "card", variant: mode === "card" ? "primary" : "default" }], edges: [] },
-          { style: currentStyle() },
+          { style: state.style },
         );
       }
     } catch (e) {
@@ -118,9 +125,9 @@ export function IconsPanel() {
       {mode === "icon" ? (
         <div className="dm-row dm-swatches">
           {swatches.map((c) => (
-            <button key={c} className={`dm-swatch ${c === color ? "is-active" : ""}`} style={{ background: c }} onClick={() => setColor(c)} title={c} />
+            <button key={c} className={`dm-swatch ${c === color ? "is-active" : ""}`} style={{ background: c }} onClick={() => pickColor(c)} title={c} />
           ))}
-          <input type="color" value={color.length === 7 ? color : "#000000"} onChange={(e) => setColor(e.target.value)} title="Custom color" />
+          <input type="color" value={color.length === 7 ? color : "#000000"} onChange={(e) => pickColor(e.target.value)} title="Custom color" />
           <label className="dm-check" title="Keep the same color in light and dark theme">
             <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> fixed
           </label>

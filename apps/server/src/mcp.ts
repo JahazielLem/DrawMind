@@ -30,6 +30,8 @@ import {
   listDiagrams,
   patchElements,
   presence,
+  resolveStyle,
+  selectedStyle,
   saveDiagram,
   snapshot,
 } from "./diagrams.js";
@@ -65,8 +67,15 @@ export function createMcpServer() {
 
   server.registerTool(
     "list_styles",
-    { title: "List style presets", description: "Style presets (themes) that can be used in specs.", inputSchema: {} },
-    async () => ok(STYLE_PRESETS.map((p) => ({ id: p.id, name: p.name, description: p.description, handDrawn: p.roughness > 0 }))),
+    { title: "List style presets", description: "Style presets and which one the user has selected in the app.", inputSchema: {} },
+    async () => {
+      const selected = selectedStyle();
+      return ok({
+        selected,
+        note: "Omit 'style' to use the selected style (or the existing style of the diagram you add to). Pass a style only when the user asks for one.",
+        styles: STYLE_PRESETS.map((p) => ({ id: p.id, name: p.name, description: p.description, handDrawn: p.roughness > 0, selected: p.id === selected })),
+      });
+    },
   );
 
   server.registerTool(
@@ -196,7 +205,7 @@ export function createMcpServer() {
     async ({ diagramId, elements, style }) => {
       const doc = getDiagram(diagramId);
       if (!doc) return fail("Diagram not found");
-      const p = getPreset(style ?? "sketch");
+      const p = getPreset(resolveStyle(style, doc));
       const v = p.variants.default;
       const refs = new Map<string, El>();
       const byId = new Map(doc.elements.map((e) => [e.id, e]));

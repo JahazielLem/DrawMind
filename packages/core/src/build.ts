@@ -64,7 +64,8 @@ function dm(p: StylePreset, extra: DmData, stroke: string, bg: string): DmData {
 }
 
 export function buildDiagram(spec: DiagramSpec, opts: BuildOptions = {}): BuildResult {
-  const p = getPreset(spec.style ?? opts.style);
+  // an explicitly chosen style (UI selection, tool argument) wins over one written in the spec
+  const p = getPreset(opts.style ?? spec.style);
   const dir = spec.direction ?? "TB";
   const routing = spec.edgeRouting ?? "orthogonal";
   const boxes = new Map<string, NodeBox>();

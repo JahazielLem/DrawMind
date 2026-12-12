@@ -48,7 +48,20 @@ CREATE TABLE IF NOT EXISTS diagram_versions (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_versions_diagram ON diagram_versions(diagram_id, id DESC);
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 `);
+
+/** Small key/value store for local preferences (selected style, …). */
+export function getSetting<T = unknown>(key: string): T | undefined {
+  const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | undefined;
+  return row ? (JSON.parse(row.value) as T) : undefined;
+}
+export function setSetting(key: string, value: unknown) {
+  db.prepare("INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, JSON.stringify(value));
+}
 
 /** Diagram files are stored as .drawmind; scenes saved by the canvas engine's own app (.excalidraw) are accepted too. */
 export const DIAGRAM_EXT = ".drawmind";

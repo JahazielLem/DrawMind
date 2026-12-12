@@ -4,7 +4,7 @@
  * generated content, exports).
  */
 import { CaptureUpdateAction, exportToBlob, exportToSvg, restoreElements, type EditorAPI } from "./editor";
-import { darkFilter, darkFilterInverse, iconFileId, mergeElements, sceneHash, type DiagramSpec } from "@drawmind/core";
+import { darkFilter, darkFilterInverse, getPreset, iconFileId, mergeElements, sceneHash, STYLE_PRESETS, type DiagramSpec } from "@drawmind/core";
 import { api, clientId, eventSource } from "./api";
 import { DEFAULT_LAYER, DisplayEngine, type Layer } from "./engine";
 
@@ -23,7 +23,14 @@ export interface BoardState {
   canvasBgLocked: boolean;
   dark: boolean;
   lastRemote: string | null;
+  /** selected style preset: drawing defaults, inserts, AI, Mermaid and agents use it */
+  style: string;
 }
+
+const storedStyle = () => {
+  const s = localStorage.getItem("dm-style");
+  return STYLE_PRESETS.some((p) => p.id === s) ? s! : "neon";
+};
 
 const INTERACTING = (s: any) =>
   !!(s.newElement || s.resizingElement || s.multiElement || s.editingTextElement || s.selectedElementsAreBeingDragged || s.isResizing || s.isRotating || s.editingLinearElement);
@@ -44,7 +51,9 @@ export class Board {
     canvasBgLocked: false,
     dark: false,
     lastRemote: null,
+    style: storedStyle(),
   };
+  private defaultsApplied = false;
   private listeners = new Set<Listener>();
   private seen = new Map<string, number>();
   private loading = false;
@@ -60,6 +69,12 @@ export class Board {
   private _displayedBg = "#ffffff";
   /** background values we set ourselves (stale onChange calls may still report them) */
   private recentBgs: string[] = [];
+  /** "current item" colors we set ourselves (stale onChange calls may still report them) */
+  private recentCurrent: string[] = [];
+  private noteCurrent() {
+    const d = this.engine.currentDisp;
+    this.recentCurrent = [d.stroke, d.bg, ...this.recentCurrent.filter((x) => x !== d.stroke && x !== d.bg)].slice(0, 12);
+  }
   private get displayedBg() {
     return this._displayedBg;
   }
@@ -81,13 +96,56 @@ export class Board {
     this.set({ name });
   }
 
-  attach(api: EditorAPI) {
-    this.api = api;
+  attach(editor: EditorAPI) {
+    this.api = editor;
+    // let agents know which style is selected
+    api("/api/preferences", { method: "PUT", json: { style: this.state.style } }).catch(() => {});
+  }
+
+  /** Select the style preset used for drawing, inserts, AI, Mermaid and agents. */
+  setStyle(id: string) {
+    if (!STYLE_PRESETS.some((p) => p.id === id)) return;
+    localStorage.setItem("dm-style", id);
+    this.set({ style: id });
+    this.applyDrawingDefaults();
+    // an empty canvas takes the style's background
+    if (this.api && !this.api.getSceneElements().length) {
+      const p = getPreset(id);
+      this.setCanvasBackground(p.canvas, p.lockColors);
+    }
+    api("/api/preferences", { method: "PUT", json: { style: id } }).catch(() => {});
+  }
+
+  /** New shapes, texts and arrows drawn by hand pick up the selected preset. */
+  applyDrawingDefaults() {
+    if (!this.api) return;
+    const p = getPreset(this.state.style);
+    // designed dark presets draw their signature look (e.g. neon boxes); others the plain variant
+    const v = p.lockColors ? p.variants.primary : p.variants.default;
+    this.engine.currentLocked = p.lockColors;
+    this.engine.setCurrentFromCanon(v.stroke, v.fill);
+    this.noteCurrent();
+    this.api.updateScene({
+      appState: {
+        currentItemRoughness: p.roughness,
+        currentItemFontFamily: p.fontFamily,
+        currentItemStrokeWidth: p.strokeWidth,
+        currentItemFillStyle: p.fillStyle,
+        currentItemRoundness: p.rounded ? "round" : "sharp",
+        currentItemStrokeColor: this.engine.currentDisp.stroke,
+        currentItemBackgroundColor: this.engine.currentDisp.bg,
+      } as any,
+      captureUpdate: CaptureUpdateAction.NEVER,
+    });
   }
 
   // ---------------------------------------------------------------- load --
-  async load(id: string) {
+  /** diagram the user asked for last (a retry stops when they open another one) */
+  private wantedId: string | null = null;
+
+  async load(id: string, attempt = 0) {
     if (!this.api) return;
+    this.wantedId = id;
     this.loading = true;
     this.set({ status: "loading" });
     try {
@@ -118,7 +176,10 @@ export class Board {
       const displayed = restored.map((e) => this.engine.toDisplay(e));
       displayed.forEach((e: any) => this.seen.set(e.id, e.version));
       this.displayedBg = this.engine.canvasBackground(canvasBg, canvasBgLocked);
-      this.syncCurrentItem();
+      if (!this.defaultsApplied) {
+        this.defaultsApplied = true;
+        this.applyDrawingDefaults();
+      } else this.syncCurrentItem();
       this.api.updateScene({
         elements: displayed,
         appState: { viewBackgroundColor: this.displayedBg, name: doc.name, selectedElementIds: {} } as any,
@@ -128,13 +189,17 @@ export class Board {
       await this.ensureDisplayFiles();
       this.lastSavedHash = sceneHash(restored as any);
       this.dirty = false;
-      setTimeout(() => this.api?.scrollToContent(undefined, { fitToViewport: displayed.length > 0, viewportZoomFactor: 0.8, animate: false }), 30);
+      setTimeout(() => this.api?.scrollToContent(undefined, { fitToContent: displayed.length > 0, animate: false }), 30);
       this.listen(doc.id);
       this.set({ status: "saved" });
       localStorage.setItem("dm-last-diagram", doc.id);
     } catch (e) {
       console.error(e);
-      this.set({ status: "error" });
+      // the server may be restarting: retry for a while instead of leaving an empty board
+      if (attempt < 10) {
+        this.set({ status: "offline" });
+        setTimeout(() => this.wantedId === id && this.state.diagramId !== id && this.load(id, attempt + 1), 1500);
+      } else this.set({ status: "error" });
     } finally {
       setTimeout(() => (this.loading = false), 50);
     }
@@ -185,13 +250,15 @@ export class Board {
 
   // ------------------------------------------------------------ changes --
   onChange = (_elements: readonly any[], appState: any) => {
-    if (!this.api || this.loading || !this.state.diagramId) return;
-    // the editor's own theme toggle (Alt+Shift+D) would re-enable the canvas filter
+    if (!this.api) return;
+    // the editor's own theme toggle (Alt+Shift+D, command palette) flips its internal theme:
+    // keep the editor in light mode and toggle DrawMind's theme instead (also while loading)
     if (appState.theme === "dark") {
       this.api.updateScene({ appState: { theme: "light" } as any, captureUpdate: CaptureUpdateAction.NEVER });
       window.dispatchEvent(new CustomEvent("dm-toggle-theme"));
       return;
     }
+    if (this.loading || !this.state.diagramId) return;
     if (appState.viewBackgroundColor !== this.displayedBg && !this.recentBgs.includes(appState.viewBackgroundColor)) {
       // user picked a new canvas color
       const picked = appState.viewBackgroundColor;
@@ -201,10 +268,14 @@ export class Board {
     }
     if (this.state.dark) {
       const { currentItemStrokeColor: s, currentItemBackgroundColor: b } = appState;
-      if (s !== this.engine.currentDisp.stroke || b !== this.engine.currentDisp.bg) {
-        const canonS = s !== this.engine.currentDisp.stroke ? s : this.engine.currentCanon.stroke;
-        const canonB = b !== this.engine.currentDisp.bg ? b : this.engine.currentCanon.bg;
+      // a color the user picked (not a stale value we set ourselves) is a light-theme value
+      const pickedS = s !== this.engine.currentDisp.stroke && !this.recentCurrent.includes(s);
+      const pickedB = b !== this.engine.currentDisp.bg && !this.recentCurrent.includes(b);
+      if (pickedS || pickedB) {
+        const canonS = pickedS ? s : this.engine.currentCanon.stroke;
+        const canonB = pickedB ? b : this.engine.currentCanon.bg;
         this.engine.setCurrentFromCanon(canonS, canonB);
+        this.noteCurrent();
         queueMicrotask(() =>
           this.api?.updateScene({
             appState: { currentItemStrokeColor: this.engine.currentDisp.stroke, currentItemBackgroundColor: this.engine.currentDisp.bg } as any,
@@ -240,7 +311,14 @@ export class Board {
       const isNew = !this.seen.has(el.id);
       let src = el;
       // new elements join the active layer
-      if (isNew && !el.customData?.dm?.layer && this.state.activeLayer !== "base" && !el.isDeleted) {
+      if (isNew && !el.isDeleted && !el.customData?.dm) {
+        const dm: Record<string, unknown> = {};
+        // new elements join the active layer
+        if (this.state.activeLayer !== "base") dm.layer = this.state.activeLayer;
+        // drawn with a fixed-color style: keep those colors in both themes
+        if (this.engine.currentLocked && el.type !== "image") Object.assign(dm, { preset: this.state.style, lock: true });
+        if (Object.keys(dm).length) src = { ...el, customData: { ...el.customData, dm }, version: el.version + 1, versionNonce: rnd() };
+      } else if (isNew && !el.isDeleted && !el.customData?.dm?.layer && this.state.activeLayer !== "base") {
         src = { ...el, customData: { ...el.customData, dm: { ...el.customData?.dm, layer: this.state.activeLayer } }, version: el.version + 1, versionNonce: rnd() };
       }
       const canonical = this.engine.toCanonical(src);
@@ -333,6 +411,7 @@ export class Board {
     displayed.forEach((e: any) => this.seen.set(e.id, e.version));
     this.displayedBg = this.engine.canvasBackground(this.state.canvasBg, this.state.canvasBgLocked);
     this.engine.setCurrentFromCanon(prevCanonCurrent.stroke, prevCanonCurrent.bg);
+    this.noteCurrent();
     this.api.updateScene({
       elements: displayed,
       appState: {
@@ -351,6 +430,7 @@ export class Board {
     const canonS = this.state.dark ? this.engine.currentCanon.stroke : s.currentItemStrokeColor;
     const canonB = this.state.dark ? this.engine.currentCanon.bg : s.currentItemBackgroundColor;
     this.engine.setCurrentFromCanon(canonS, canonB);
+    this.noteCurrent();
     this.api.updateScene({
       appState: { currentItemStrokeColor: this.engine.currentDisp.stroke, currentItemBackgroundColor: this.engine.currentDisp.bg } as any,
       captureUpdate: CaptureUpdateAction.NEVER,
@@ -470,7 +550,7 @@ export class Board {
     });
     void this.ensureDisplayFiles();
     this.scheduleSave(200);
-    if (opts.replace) setTimeout(() => this.api?.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.8, animate: true }), 50);
+    if (opts.replace) setTimeout(() => this.api?.scrollToContent(undefined, { fitToContent: true, animate: true }), 50);
   }
 
   async insertSpec(spec: DiagramSpec, opts: { style?: string; replace?: boolean } = {}) {

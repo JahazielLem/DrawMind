@@ -4,7 +4,7 @@ import { STYLE_PRESETS, elementsToMermaid } from "@drawmind/core";
 import { api } from "../api";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
-import { currentStyle } from "./IconsPanel";
+import { useBoard } from "../App";
 
 const SAMPLE = `flowchart TD
   user[Users] --> cdn[CDN]
@@ -19,7 +19,8 @@ const SAMPLE = `flowchart TD
 
 export function MermaidPanel() {
   const [code, setCode] = useState(SAMPLE);
-  const [style, setStyle] = useState(currentStyle);
+  const { style } = useBoard();
+  const setStyle = (id: string) => board.setStyle(id);
   const [busy, setBusy] = useState(false);
 
   const styled = async (replace = false) => {

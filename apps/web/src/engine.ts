@@ -52,6 +52,8 @@ export class DisplayEngine {
   /** canonical "current item" colors for new elements */
   currentCanon = { stroke: "#1e1e1e", bg: "transparent" };
   currentDisp = { stroke: "#1e1e1e", bg: "transparent" };
+  /** new elements keep their colors in both themes (drawing style with fixed colors) */
+  currentLocked = false;
   /** icons that need a recolored file: fileId -> {name,color} */
   missingIcons = new Map<string, { name: string; color: string }>();
 
@@ -148,9 +150,10 @@ export class DisplayEngine {
 
   setCurrentFromCanon(stroke: string, bg: string) {
     this.currentCanon = { stroke, bg };
+    const adapt = this.ctx.dark && !this.currentLocked;
     this.currentDisp = {
-      stroke: this.ctx.dark ? darkFilter(stroke) : stroke,
-      bg: this.ctx.dark && bg !== "transparent" ? darkFilter(bg) : bg,
+      stroke: adapt ? darkFilter(stroke) : stroke,
+      bg: adapt && bg !== "transparent" ? darkFilter(bg) : bg,
     };
   }
 

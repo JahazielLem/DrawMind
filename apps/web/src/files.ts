@@ -16,7 +16,7 @@ export async function importLocalFiles(files: FileList | File[], projectId: stri
         const d = await api("/api/diagrams", { method: "POST", json: { projectId, name } });
         await api(`/api/diagrams/${d.id}/apply-mermaid`, {
           method: "POST",
-          json: { mermaid: await f.text(), mode: "replace", style: localStorage.getItem("dm-style") ?? "neon" },
+          json: { mermaid: await f.text(), mode: "replace", style: board.state.style },
         });
         lastId = d.id;
       } else {
