@@ -29,7 +29,7 @@ export interface BoardState {
 
 const storedStyle = () => {
   const s = localStorage.getItem("dm-style");
-  return STYLE_PRESETS.some((p) => p.id === s) ? s! : "neon";
+  return STYLE_PRESETS.some((p) => p.id === s) ? s! : STYLE_PRESETS[0].id;
 };
 
 const INTERACTING = (s: any) =>

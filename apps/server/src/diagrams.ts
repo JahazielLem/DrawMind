@@ -8,6 +8,7 @@ import {
   mermaidToSpec,
   type DiagramSpec,
   type El,
+  STYLE_PRESETS,
 } from "@drawmind/core";
 import { db, newId, slugify, getSetting, DIAGRAM_EXT, DIAGRAM_EXT_RE, type DiagramRow, type ProjectRow } from "./db.js";
 import { resolveIcon } from "./icons.js";
@@ -230,7 +231,8 @@ function emptyCanvasFor(style: string) {
 
 /** The style the user selected in the app (Styles panel). */
 export function selectedStyle(): string {
-  return getSetting<string>("style") ?? "neon";
+  const s = getSetting<string>("style");
+  return STYLE_PRESETS.some((p) => p.id === s) ? s! : STYLE_PRESETS[0].id;
 }
 
 /** Most used preset among a diagram's elements, if any. */
