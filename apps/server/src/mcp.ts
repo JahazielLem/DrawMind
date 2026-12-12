@@ -58,7 +58,7 @@ const Mode = z.enum(["append", "replace"]).optional().describe("append (default)
 
 export function createMcpServer() {
   const server = new McpServer(
-    { name: "drawmind", version: "0.1.0" },
+    { name: "drawmind", version: "0.2.0" },
     {
       instructions:
         "DrawMind is a self-hosted whiteboard for styled and hand-drawn diagrams. Read `drawmind_guide` before drawing. " +
