@@ -3,6 +3,7 @@ import { api, type ProjectInfo } from "../api";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
 import { useBoard } from "../App";
+import { KIND_COLOR, describe, focusChange, startDiff, stopDiff, useDiff } from "../diffview";
 
 const fmt = (t: number | string) => new Date(t).toLocaleString();
 
@@ -53,6 +54,20 @@ export function HistoryPanel() {
     }
   };
 
+  const diff = useDiff();
+
+  const compareVersion = (v: any) =>
+    run("compare", async () => {
+      const r = await api(`/api/diagrams/${state.diagramId}/versions/${v.id}`);
+      startDiff(v.message || `v${v.version}`, r.snapshot.elements ?? []);
+    });
+
+  const compareCommit = (c: any) =>
+    run("compare", async () => {
+      const r = await api(`/api/projects/${state.projectId}/git/show?ref=${c.hash}&path=${encodeURIComponent(state.path)}`);
+      startDiff(`commit ${c.hash.slice(0, 7)}`, JSON.parse(r.content).elements ?? []);
+    });
+
   const restore = (vid: number) =>
     confirm("Restore this version? A copy of the current state is saved first.") &&
     run("restore", async () => {
@@ -78,6 +93,31 @@ export function HistoryPanel() {
 
   return (
     <div className="dm-panel">
+      {diff && (
+        <Section
+          title={`Changes since ${diff.label}`}
+          actions={
+            <button className="dm-btn dm-btn--icon" title="Close comparison" onClick={stopDiff}>
+              <Icon name="lucide:x" />
+            </button>
+          }
+        >
+          <ul className="dm-list dm-diff-list">
+            {diff.diff.changes.map((c) => (
+              <li key={`${c.kind}:${c.id}`} onClick={() => focusChange(c)} title="Show on canvas">
+                <div>
+                  <strong>
+                    <span className="dm-diff-kind" style={{ background: KIND_COLOR[c.kind] }} />
+                    {c.label}
+                  </strong>
+                  <small>{describe(c)}</small>
+                </div>
+              </li>
+            ))}
+            {!diff.diff.changes.length && <li className="dm-hint">No differences.</li>}
+          </ul>
+        </Section>
+      )}
       <Section title="Diagram versions">
         <div className="dm-row">
           <input placeholder="Version name" value={msg} onChange={(e) => setMsg(e.target.value)} />
@@ -92,7 +132,10 @@ export function HistoryPanel() {
                 <strong>{v.message || `v${v.version}`}</strong>
                 <small>{fmt(v.created_at)} · {v.author}</small>
               </div>
-              <button className="dm-btn dm-btn--small" onClick={() => restore(v.id)}>Restore</button>
+              <div className="dm-row dm-row--tight">
+                <button className="dm-btn dm-btn--small" title="Highlight what changed since this version" onClick={() => compareVersion(v)}>Compare</button>
+                <button className="dm-btn dm-btn--small" onClick={() => restore(v.id)}>Restore</button>
+              </div>
             </li>
           ))}
           {!versions.length && <li className="dm-hint">No versions yet (one is created automatically every 10 minutes of editing).</li>}
@@ -149,7 +192,10 @@ export function HistoryPanel() {
                 <strong>{c.message}</strong>
                 <small>{c.hash.slice(0, 7)} · {c.author} · {fmt(c.date)}</small>
               </div>
-              <button className="dm-btn dm-btn--small" onClick={() => restoreCommit(c.hash)}>Load</button>
+              <div className="dm-row dm-row--tight">
+                <button className="dm-btn dm-btn--small" title="Highlight what changed since this commit" onClick={() => compareCommit(c)}>Compare</button>
+                <button className="dm-btn dm-btn--small" onClick={() => restoreCommit(c.hash)}>Load</button>
+              </div>
             </li>
           ))}
           {!log.length && <li className="dm-hint">This file has no commits yet.</li>}

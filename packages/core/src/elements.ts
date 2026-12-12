@@ -10,6 +10,8 @@ export type El = Record<string, any>;
 export interface DmData {
   kind?: "node" | "edge" | "group" | "icon" | "label";
   nodeId?: string;
+  /** id of the group (container) a node belongs to */
+  group?: string;
   role?: "title" | "subtitle" | "detail" | "shape" | "label";
   variant?: string;
   preset?: string;

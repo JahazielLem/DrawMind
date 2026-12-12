@@ -1,43 +1,8 @@
-import { CaptureUpdateAction, restoreElements } from "../editor";
-import { FONT, STYLE_PRESETS, VARIANTS, getPreset, iconFileId, type StylePreset, type Variant } from "@drawmind/core";
+import { FONT, STYLE_PRESETS, VARIANTS, getPreset, type Variant } from "@drawmind/core";
+import { VARIANT_LABEL, applyPreset, copyStyle, pasteStyle, refreshTexts, targets } from "../actions";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
 import { useBoard } from "../App";
-
-const VARIANT_LABEL: Record<Variant, string> = {
-  default: "Default",
-  primary: "Primary",
-  accent: "Accent",
-  muted: "Muted",
-  highlight: "Highlight",
-  danger: "Danger",
-  success: "Success",
-};
-
-function presetPatch(p: StylePreset, el: any, variant?: Variant) {
-  const role = el.customData?.dm?.role;
-  const v = p.variants[(variant ?? el.customData?.dm?.variant ?? "default") as Variant] ?? p.variants.default;
-  const dm = { ...el.customData?.dm, preset: p.id, lock: p.lockColors, ...(variant ? { variant } : {}) };
-  const patch: any = { roughness: p.roughness, customData: { ...el.customData, dm } };
-  if (el.type === "text") {
-    patch.fontFamily = p.fontFamily;
-    patch.strokeColor = el.containerId && !role ? v.title : role === "subtitle" ? v.subtitle : role === "detail" ? v.detail : role === "label" ? p.edge.label : v.title;
-  } else if (el.type === "arrow" || el.type === "line") {
-    patch.strokeColor = p.edge.stroke;
-    patch.strokeWidth = p.edge.strokeWidth;
-  } else if (el.type === "image") {
-    if (dm.icon) dm.icon = { ...dm.icon, color: v.icon };
-  } else if (el.type !== "freedraw" && el.type !== "frame") {
-    const isGroup = el.customData?.dm?.kind === "group";
-    patch.strokeColor = isGroup ? p.group.stroke : v.stroke;
-    patch.backgroundColor = isGroup ? p.group.fill : v.fill;
-    patch.fillStyle = p.fillStyle;
-    patch.strokeWidth = v.strokeWidth ?? p.strokeWidth;
-    if (el.type === "rectangle" || el.type === "diamond" || el.type === "ellipse") patch.roundness = p.rounded ? { type: el.type === "rectangle" ? 3 : 2 } : null;
-  }
-  if (el.customData?.dm?.trueColors) delete dm.trueColors;
-  return patch;
-}
 
 export function StylesPanel() {
   const state = useBoard();
@@ -49,39 +14,8 @@ export function StylesPanel() {
     toast(`New shapes use "${getPreset(id).name}"`);
   };
 
-  const targets = (all = false) => {
-    const sel = board.selectedIds();
-    const els = (board.api?.getSceneElements() ?? []) as any[];
-    if (all || !sel.size) return els;
-    const groups = new Set(els.filter((e) => sel.has(e.id)).flatMap((e) => e.groupIds ?? []));
-    return els.filter((e) => sel.has(e.id) || (e.containerId && sel.has(e.containerId)) || e.groupIds?.some((g: string) => groups.has(g)));
-  };
-
-  const refreshTexts = (ids: Set<string>) => {
-    // re-measure texts whose font changed
-    const api = board.api!;
-    const els = api.getSceneElementsIncludingDeleted() as any[];
-    const changed = els.filter((e) => ids.has(e.id) && e.type === "text");
-    if (!changed.length) return;
-    const fixed = new Map(restoreElements(changed, null, { refreshDimensions: true }).map((e) => [e.id, e]));
-    api.updateScene({ elements: els.map((e) => fixed.get(e.id) ?? e), captureUpdate: CaptureUpdateAction.NEVER });
-  };
-
   const apply = (variant?: Variant, all = false) => {
-    const els = targets(all);
-    if (!els.length) return toast("Nothing to style");
-    const ids = new Set(els.map((e) => e.id));
-    board.updateCanonical(ids, (c) => {
-      const patch = presetPatch(preset, c, variant);
-      const out = { ...c, ...patch };
-      if (out.type === "image" && out.customData?.dm?.icon) {
-        const ic = out.customData.dm.icon;
-        out.fileId = iconFileId(ic.name, ic.color);
-        board.engine.missingIcons.set(out.fileId, ic);
-      }
-      return out;
-    });
-    refreshTexts(ids);
+    if (!applyPreset(targets(all), preset, variant)) return toast("Nothing to style");
     if (all || !board.selectedIds().size) board.setCanvasBackground(preset.canvas, preset.lockColors);
   };
 
@@ -130,7 +64,7 @@ export function StylesPanel() {
           {VARIANTS.map((v) => {
             const s = preset.variants[v];
             return (
-              <button key={v} className="dm-variant" onClick={() => apply(v)} style={{ background: s.fill === "transparent" ? preset.canvas : s.fill, borderColor: s.stroke, color: s.title }}>
+              <button key={v} className="dm-variant" title={`Alt+${VARIANTS.indexOf(v) + 1}`} onClick={() => apply(v)} style={{ background: s.fill === "transparent" ? preset.canvas : s.fill, borderColor: s.stroke, color: s.title }}>
                 {VARIANT_LABEL[v]}
               </button>
             );
@@ -144,6 +78,15 @@ export function StylesPanel() {
             <Icon name="lucide:layout-template" /> Whole canvas
           </button>
         </div>
+        <div className="dm-row">
+          <button className="dm-btn" onClick={copyStyle} title="Ctrl+Alt+C">
+            <Icon name="lucide:copy" /> Copy style
+          </button>
+          <button className="dm-btn" onClick={pasteStyle} title="Ctrl+Alt+V">
+            <Icon name="lucide:clipboard-paste" /> Paste style
+          </button>
+        </div>
+        <p className="dm-hint">Variants: <code>Alt+1</code>…<code>Alt+7</code> recolor the selection and keep its style.</p>
         <button className="dm-btn dm-btn--wide" onClick={setDefaults}>
           <Icon name="lucide:pencil-ruler" /> Reset drawing colors & stroke
         </button>

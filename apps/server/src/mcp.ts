@@ -9,6 +9,10 @@ import {
   DRAWING_GUIDE,
   DiagramSpecSchema,
   STYLE_PRESETS,
+  TEMPLATES,
+  diffScenes,
+  getTemplate,
+  layoutElements,
   arrow,
   boundText,
   getPreset,
@@ -34,6 +38,8 @@ import {
   selectedStyle,
   saveDiagram,
   snapshot,
+  getVersion,
+  listVersions,
 } from "./diagrams.js";
 import { iconSets, searchIcons } from "./icons.js";
 import * as git from "./git.js";
@@ -331,6 +337,81 @@ export function createMcpServer() {
       } catch (e) {
         return fail((e as Error).message);
       }
+    },
+  );
+
+  server.registerTool(
+    "list_templates",
+    {
+      title: "List templates",
+      description:
+        "Starter diagrams (web architecture, microservices, data pipeline, CI/CD, login flow, org chart, threat model, incident response, C4 context). " +
+        "Each is a spec: draw it with `use_template`, or copy and adapt its spec for `apply_spec`.",
+      inputSchema: { includeSpec: z.boolean().optional().describe("also return each template spec (default false)") },
+    },
+    async ({ includeSpec }) =>
+      ok(TEMPLATES.map((t) => ({ id: t.id, name: t.name, category: t.category, description: t.description, ...(includeSpec ? { spec: t.spec } : {}) }))),
+  );
+
+  server.registerTool(
+    "use_template",
+    {
+      title: "Draw a template",
+      description:
+        "Draw a template into a diagram, optionally with a new title. Leave style out to use the style the user selected in DrawMind. " +
+        "Then edit it with `update_elements` or redraw an adapted spec with `apply_spec` (mode replace).",
+      inputSchema: { diagramId: z.string(), template: z.string().describe("template id from list_templates"), title: z.string().optional(), mode: Mode, style: z.string().optional() },
+    },
+    async ({ diagramId, template, title, mode, style }) => {
+      const t = getTemplate(template);
+      if (!t) return fail(`Unknown template. Available: ${TEMPLATES.map((x) => x.id).join(", ")}`);
+      const r = applySpec(diagramId, { ...t.spec, ...(title ? { title } : {}) }, { mode, style, source: "mcp" });
+      return r ? ok({ added: r.added, style: r.preset, version: r.doc?.version, url: url(diagramId) }) : fail("Diagram not found");
+    },
+  );
+
+  server.registerTool(
+    "auto_layout",
+    {
+      title: "Auto layout",
+      description:
+        "Re-arrange shapes as a graph that follows their arrows (cards, groups and labels move together; arrows are re-routed). " +
+        "Use it to tidy hand-drawn or manually edited diagrams. Pass ids to arrange only those elements.",
+      inputSchema: {
+        diagramId: z.string(),
+        direction: z.enum(["TB", "LR", "BT", "RL"]).optional().describe("TB (default) top→bottom, LR left→right…"),
+        spacing: z.enum(["compact", "normal", "roomy"]).optional(),
+        ids: z.array(z.string()).optional(),
+      },
+    },
+    async ({ diagramId, direction, spacing, ids }) => {
+      const doc = getDiagram(diagramId);
+      if (!doc) return fail("Diagram not found");
+      const gap = { compact: [36, 56], normal: [60, 90], roomy: [100, 140] }[spacing ?? "normal"];
+      const changed = layoutElements(doc.elements, { direction, ids, nodesep: gap[0], ranksep: gap[1] });
+      if (!changed.length) return ok({ moved: 0, note: "Nothing to arrange (needs at least two shapes)." });
+      const saved = saveDiagram(diagramId, { elements: mergeElements(doc.elements, changed), source: "mcp", baseVersion: doc.version });
+      return ok({ moved: changed.length, version: saved?.version, url: url(diagramId) });
+    },
+  );
+
+  server.registerTool(
+    "compare_versions",
+    {
+      title: "Compare with a version",
+      description:
+        "What changed in a diagram since a saved version: added, removed and modified elements (moved, resized, text, style). " +
+        "Without versionId, lists the saved versions. Use save_version before big edits so the user can compare.",
+      inputSchema: { diagramId: z.string(), versionId: z.number().optional() },
+    },
+    async ({ diagramId, versionId }) => {
+      const doc = getDiagram(diagramId);
+      if (!doc) return fail("Diagram not found");
+      if (versionId === undefined) return ok(listVersions(diagramId).slice(0, 30));
+      const v = getVersion(diagramId, versionId);
+      if (!v) return fail("Version not found");
+      const d = diffScenes(v.snapshot.elements ?? [], doc.elements);
+      return ok({ counts: d.counts, changes: d.changes.map((c) => ({ id: c.id, kind: c.kind, aspects: c.aspects, label: c.label, type: c.type })) });
     },
   );
 

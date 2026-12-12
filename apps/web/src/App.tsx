@@ -10,6 +10,9 @@ import { LayersPanel } from "./panels/LayersPanel";
 import { AiPanel } from "./panels/AiPanel";
 import { MermaidPanel } from "./panels/MermaidPanel";
 import { HistoryPanel } from "./panels/HistoryPanel";
+import { TemplatesPanel, arrangeAgain } from "./panels/TemplatesPanel";
+import { DiffOverlay, stopDiff } from "./diffview";
+import { applyVariantShortcut, copyStyle, pasteStyle } from "./actions";
 import { Icon } from "./ui";
 
 export const SIDEBAR = "drawmind";
@@ -56,6 +59,7 @@ function routeId() {
 const TABS = [
   { id: "icons", label: "Icons", icon: "lucide:shapes" },
   { id: "styles", label: "Styles", icon: "lucide:palette" },
+  { id: "templates", label: "Templates & layout", icon: "lucide:layout-template" },
   { id: "layers", label: "Layers", icon: "lucide:layers" },
   { id: "ai", label: "AI", icon: "lucide:sparkles" },
   { id: "mermaid", label: "Mermaid", icon: "lucide:git-fork" },
@@ -97,6 +101,9 @@ export default function App() {
     return () => window.removeEventListener("dm-toggle-theme", fn);
   }, [theme.toggle]);
 
+  // a comparison belongs to the diagram it was started on
+  useEffect(() => stopDiff(), [state.diagramId]);
+
   // flush pending changes when leaving
   useEffect(() => {
     const fn = () => void board.saveNow();
@@ -116,8 +123,34 @@ export default function App() {
         else void saveToDisk();
         return;
       }
+      const typing = (e.target as HTMLElement)?.closest?.("input, textarea, select, [contenteditable=true]");
+      // Ctrl+Alt+C / Ctrl+Alt+V: copy & paste style (theme-safe, keeps DrawMind styles and variants)
+      // physical key first (layouts where Ctrl+Alt is AltGr change e.key), then the character
+      const letter = e.code.startsWith("Key") ? e.code.slice(3).toLowerCase() : k;
+      if (mod && e.altKey && !e.shiftKey && (letter === "c" || letter === "v") && !typing) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (letter === "c") copyStyle();
+        else pasteStyle();
+        return;
+      }
+      // Alt+1…7: variant of the selection
+      const digit = /^Digit[1-7]$/.test(e.code) ? Number(e.code.slice(5)) : /^[1-7]$/.test(e.key) ? Number(e.key) : 0;
+      if (e.altKey && !e.shiftKey && !mod && digit && !typing) {
+        e.preventDefault();
+        e.stopPropagation();
+        applyVariantShortcut(digit - 1);
+        return;
+      }
+      if (e.key === "Escape" && !typing) stopDiff();
       if (!(e.altKey && e.shiftKey) || mod) return;
-      const map: Record<string, string> = { i: "icons", y: "styles", l: "layers", a: "ai", m: "mermaid", h: "history" };
+      const map: Record<string, string> = { i: "icons", y: "styles", t: "templates", l: "layers", a: "ai", m: "mermaid", h: "history" };
+      if (letter === "r") {
+        e.preventDefault();
+        e.stopPropagation();
+        arrangeAgain();
+        return;
+      }
       if (k === "f") {
         e.preventDefault();
         setFilesOpen((v) => !v);
@@ -272,6 +305,7 @@ export default function App() {
             </Sidebar.TabTriggers>
             <Sidebar.Tab tab="icons"><IconsPanel /></Sidebar.Tab>
             <Sidebar.Tab tab="styles"><StylesPanel /></Sidebar.Tab>
+            <Sidebar.Tab tab="templates"><TemplatesPanel /></Sidebar.Tab>
             <Sidebar.Tab tab="layers"><LayersPanel /></Sidebar.Tab>
             <Sidebar.Tab tab="ai"><AiPanel /></Sidebar.Tab>
             <Sidebar.Tab tab="mermaid"><MermaidPanel /></Sidebar.Tab>
@@ -280,6 +314,7 @@ export default function App() {
         </Sidebar>
       </Editor>
 
+      <DiffOverlay />
       {filesOpen && <FilesPanel onClose={() => setFilesOpen(false)} />}
     </div>
   );

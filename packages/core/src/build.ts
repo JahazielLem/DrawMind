@@ -2,6 +2,7 @@ import dagre from "@dagrejs/dagre";
 import type { DiagramSpec, DiagramNode } from "./spec.js";
 import { getPreset, type StylePreset, type Variant } from "./styles.js";
 import { arrow, boundText, image, measureText, randomId, shape, text, type DmData, type El } from "./elements.js";
+import { routeEdge } from "./layout.js";
 import { makeIconFile, type BinaryFileData, type IconResolver } from "./icons.js";
 
 export interface BuildOptions {
@@ -143,7 +144,7 @@ export function buildDiagram(spec: DiagramSpec, opts: BuildOptions = {}): BuildR
     const boxW = b.kind === "icon" ? 64 : b.width;
     const bx = b.kind === "icon" ? x + (b.width - 64) / 2 : x;
     const container = shape(shapeType, bx, y, boxW, boxH, common, p.rounded || b.node.shape === "pill",
-      dm(p, { kind: "node", nodeId: id, role: "shape", variant: b.node.variant }, v.stroke, v.fill));
+      dm(p, { kind: "node", nodeId: id, role: "shape", variant: b.node.variant, ...(b.node.group ? { group: b.node.group } : {}) }, v.stroke, v.fill));
     if (b.node.shape === "pill") container.roundness = { type: 3, value: boxH / 2 };
     containers.set(id, container);
     nodeEls.push(container);
@@ -231,31 +232,9 @@ export function buildDiagram(spec: DiagramSpec, opts: BuildOptions = {}): BuildR
     const s = containers.get(e.from);
     const t = containers.get(e.to);
     if (!s || !t) return;
-    const sc = { x: s.x + s.width / 2, y: s.y + s.height / 2 };
-    const tc = { x: t.x + t.width / 2, y: t.y + t.height / 2 };
-    let pts: [number, number][];
-    let startFixed: [number, number];
-    let endFixed: [number, number];
-    const along = vertical ? tc.y - sc.y : tc.x - sc.x;
-    const sameRank = Math.abs(along) < 10;
-    const useVertical = sameRank ? !vertical : vertical;
-    if (useVertical) {
-      const down = tc.y >= sc.y;
-      const sy = down ? s.y + s.height : s.y;
-      const ty = down ? t.y : t.y + t.height;
-      startFixed = [0.5, down ? 1 : 0];
-      endFixed = [0.5, down ? 0 : 1];
-      const mid = (sy + ty) / 2;
-      pts = Math.abs(sc.x - tc.x) < 2 || routing === "straight" ? [[sc.x, sy], [tc.x, ty]] : [[sc.x, sy], [sc.x, mid], [tc.x, mid], [tc.x, ty]];
-    } else {
-      const right = tc.x >= sc.x;
-      const sx = right ? s.x + s.width : s.x;
-      const tx = right ? t.x : t.x + t.width;
-      startFixed = [right ? 1 : 0, 0.5];
-      endFixed = [right ? 0 : 1, 0.5];
-      const mid = (sx + tx) / 2;
-      pts = Math.abs(sc.y - tc.y) < 2 || routing === "straight" ? [[sx, sc.y], [tx, tc.y]] : [[sx, sc.y], [mid, sc.y], [mid, tc.y], [tx, tc.y]];
-    }
+    const r = routeEdge(s, t, vertical, routing);
+    let pts = r.pts;
+    const { startFixed, endFixed } = r;
     if (routing === "curved") {
       const de = g.edge({ v: e.from, w: e.to, name: `e${i}` }) as any;
       if (de?.points?.length >= 3) {

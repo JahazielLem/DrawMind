@@ -30,9 +30,14 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
   - **Blueprint**
   - **Clean Light**
   - **Pastel Sketch**
-- **Variants** for each preset (primary, accent, muted, highlight, danger, success) that you apply to the selection with one click.
+- **Variants** for each preset (primary, accent, muted, highlight, danger, success) that you apply to the selection with one click, or with `Alt+1`…`Alt+7`.
+- **Copy & paste style** (`Ctrl+Alt+C` / `Ctrl+Alt+V`): copies the look of a card, arrow or text onto other elements. A styled card stays a card (box, title, subtitle and icon each get their role color), and it works the same in light and dark mode.
 - **Hand-drawn ⇄ clean**: converts any selection between the sketchy stroke with a handwritten font and crisp lines.
 - **Default drawing style**: new shapes you draw pick up the active preset.
+
+### Templates & layout
+- **Template gallery** (`Alt+Shift+T`): web architecture, microservices, data pipeline, CI/CD, login flow, org chart, threat model, incident response and C4 system context. Previews render in your selected style; insert next to your drawing or replace the canvas.
+- **Auto layout**: arranges the selection (or the whole canvas) as a graph that follows its arrows, in any direction and with compact, normal or roomy spacing. Cards, groups and labels move together and arrows are re-routed. `Alt+Shift+R` repeats the last layout; `Ctrl+Z` undoes it.
 
 ### Light / dark theme
 - **Automatic**: follows the operating system, or you set it manually (`Alt+Shift+D` toggles it).
@@ -68,6 +73,7 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
 ### Files, versions & git
 - **Many files**: diagrams live in SQLite, organized in **projects** and folders, with search.
 - **Version history**: a snapshot every 10 minutes of editing, plus named snapshots on demand, each restorable.
+- **Visual diff**: compare the drawing with any saved version or git commit. Added, removed and changed elements are highlighted on the canvas (moved ones also show where they were), with a clickable list of changes.
 - **Git per project**:
   - commit, push, pull, per-file history, and loading the diagram as it was in any commit;
   - each diagram is written as a `.drawmind` file plus a `.mmd` Mermaid sidecar, so diffs are readable;
@@ -121,6 +127,11 @@ All standard whiteboard shortcuts work (press `?` in the app for the full list).
 | `Alt+Shift+F` | Files & projects |
 | `Alt+Shift+I` | Icons |
 | `Alt+Shift+Y` | Styles |
+| `Alt+Shift+T` | Templates & layout |
+| `Alt+Shift+R` | Auto layout (last direction) |
+| `Alt+1` … `Alt+7` | Variant: default, primary, accent, muted, highlight, danger, success |
+| `Ctrl+Alt+C` / `Ctrl+Alt+V` | Copy / paste style |
+| `Esc` | Close a version comparison |
 | `Alt+Shift+L` | Layers |
 | `Alt+Shift+A` | AI |
 | `Alt+Shift+M` | Mermaid |
@@ -163,7 +174,7 @@ url = "http://localhost:3210/mcp"
 
 Then:
 
-1. Check the connection with `codex mcp list` (or `/mcp` inside a Codex session). `drawmind` should be listed with its 14 tools.
+1. Check the connection with `codex mcp list` (or `/mcp` inside a Codex session). `drawmind` should be listed with its 18 tools.
 2. Open DrawMind in the browser and keep the diagram visible.
 3. Ask Codex, for example: *"Using DrawMind, draw the architecture of this repository in the graphite style with icons"*, or *"Make the boxes I have selected in DrawMind use the danger variant"*.
 4. Watch the diagram change live. Codex follows [`AGENTS.md`](AGENTS.md), which tells it how to use the tools well.
@@ -189,6 +200,9 @@ Use the HTTP endpoint `http://localhost:3210/mcp`. If the client only supports s
 | `get_diagram` | Read a diagram as spec + Mermaid + compact elements. |
 | `apply_spec`, `apply_mermaid` | Draw or replace a diagram with automatic layout and styling. |
 | `add_elements`, `update_elements` | Fine-grained edits. |
+| `list_templates`, `use_template` | Starter diagrams drawn in any style. |
+| `auto_layout` | Tidy a diagram or a selection along its arrows. |
+| `compare_versions` | What changed since a saved version. |
 | `get_user_selection` | What the user has selected in the browser right now. |
 | `save_version`, `git` | Snapshots, and commit / push / pull / log. |
 

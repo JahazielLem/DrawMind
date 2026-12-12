@@ -26,6 +26,7 @@ html,
 body,
 #root,
 .dm-app {
+  position: relative;
   margin: 0;
   height: 100%;
   width: 100%;
@@ -716,4 +717,118 @@ html.dm-dark body {
 .HelpDialog__header,
 .library-menu-browse-button {
   display: none !important;
+}
+
+/* ---------- templates & layout ---------- */
+.dm-row--tight {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.dm-btn.is-active {
+  border-color: var(--dm-accent);
+  color: var(--dm-accent);
+}
+.dm-template-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dm-template {
+  border: 1px solid var(--dm-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.dm-template__preview {
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(127, 127, 127, 0.08);
+}
+.dm-template__preview img {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+.dm-template__preview.is-inverted img {
+  filter: invert(93%) hue-rotate(180deg);
+}
+.dm-template__body {
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dm-template__body small {
+  color: var(--dm-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* ---------- version diff ---------- */
+.dm-diff-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+.dm-diff-box {
+  position: absolute;
+  border-radius: 6px;
+  border: 2px solid;
+  box-sizing: border-box;
+}
+.dm-diff-box--added { border-color: #16a34a; background: rgba(22, 163, 74, 0.12); }
+.dm-diff-box--modified { border-color: #f59e0b; background: rgba(245, 158, 11, 0.12); }
+.dm-diff-box--removed { border-color: #dc2626; border-style: dashed; background: rgba(220, 38, 38, 0.1); }
+.dm-diff-box--old { border-color: #f59e0b; border-style: dotted; background: transparent; opacity: 0.8; }
+.dm-diff-box span {
+  position: absolute;
+  top: -20px;
+  left: -2px;
+  font: 600 11px/16px system-ui, sans-serif;
+  padding: 0 6px;
+  border-radius: 4px;
+  color: #fff;
+  white-space: nowrap;
+}
+.dm-diff-box--added span { background: #16a34a; }
+.dm-diff-box--modified span { background: #d97706; }
+.dm-diff-box--removed span { background: #dc2626; }
+.dm-diff-bar {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 10px;
+  background: var(--dm-bg);
+  color: var(--dm-fg);
+  border: 1px solid var(--dm-border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+}
+.dm-diff-bar b.add { color: #16a34a; }
+.dm-diff-bar b.mod { color: #d97706; }
+.dm-diff-bar b.del { color: #dc2626; }
+.dm-diff-list li {
+  cursor: pointer;
+}
+.dm-diff-list .dm-diff-kind {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.dm-list li > div.dm-row--tight {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }

@@ -6,3 +6,6 @@ export * from "./elements.js";
 export * from "./build.js";
 export * from "./mermaid.js";
 export * from "./merge.js";
+export * from "./layout.js";
+export * from "./templates.js";
+export * from "./diff.js";
