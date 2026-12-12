@@ -1,0 +1,16 @@
+**[DrawMind wiki](Home.md)**
+
+- [Getting started](Getting-Started.md)
+- [Drawing and editing](Drawing-and-Editing.md)
+- [Styles and themes](Styles-and-Themes.md)
+- [Icons](Icons.md)
+- [Templates and layout](Templates-and-Layout.md)
+- [Diagrams from code](Diagrams-from-Code.md)
+- [Layers](Layers.md)
+- [Mermaid](Mermaid.md)
+- [AI and agents](AI-and-Agents.md)
+- [Projects and files](Projects-and-Files.md)
+- [Versions, timeline and git](Versions-Timeline-and-Git.md)
+- [Keyboard shortcuts](Keyboard-Shortcuts.md)
+- [Self-hosting](Self-Hosting.md)
+- [Troubleshooting](Troubleshooting.md)

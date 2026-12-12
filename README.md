@@ -88,6 +88,10 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
 - An optional bundled **Forgejo** keeps your diagram repositories on your own server.
 - An optional **access token** protects the API and the MCP endpoint.
 
+## Documentation
+
+The [wiki](docs/wiki/Home.md) explains every feature step by step: styles and themes, icons, templates and layout, diagrams from code, Mermaid, AI agents, versions, timeline and git, shortcuts and self-hosting.
+
 ## Quick start
 
 ### Docker (recommended)

@@ -165,7 +165,7 @@ export function FilesPanel({ onClose }: { onClose: () => void }) {
           ))}
           {!items.length && <p className="dm-hint">No diagrams yet. Create one or drop files here.</p>}
         </div>
-        <footer className="dm-hint">Drop .drawmind, .mmd or PNG/SVG files with an embedded scene here.</footer>
+        <footer className="dm-hint">Drop .drawmind, .mmd, PNG/SVG with an embedded scene, docker-compose, .tf or package.json files here.</footer>
       </aside>
     </div>
   );
