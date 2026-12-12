@@ -3,13 +3,45 @@ import { loadFromBlob, serializeAsJSON, toDrawMindScene, toEngineScene, ENGINE_F
 import { api } from "./api";
 import { board } from "./board";
 import { toast } from "./ui";
+import { detectCodeKind, diagramFromCode, type CodeFile } from "@drawmind/core";
 
-export const OPEN_ACCEPT = [".drawmind", ENGINE_FILE_EXT, ".json", ".mmd", ".mermaid", ".md", ".png", ".svg"].join(",");
+export const OPEN_ACCEPT = [".drawmind", ENGINE_FILE_EXT, ".json", ".mmd", ".mermaid", ".md", ".png", ".svg", ".yml", ".yaml", ".tf"].join(",");
+
+/** Read local files as code sources (compose, Terraform, package.json); others are left out. */
+export async function readCodeFiles(files: FileList | File[]): Promise<CodeFile[]> {
+  const out: CodeFile[] = [];
+  for (const f of Array.from(files)) {
+    const path = (f as any).webkitRelativePath || f.name;
+    if (/(^|\/)(node_modules|\.git|\.terraform|dist|build)\//.test(path) || f.size > 2_000_000) continue;
+    if (!/(\.ya?ml|\.tf|package\.json)$/i.test(f.name)) continue;
+    const file = { name: path, content: await f.text() };
+    if (detectCodeKind(file)) out.push(file);
+  }
+  return out;
+}
 
 /** Import local files as new diagrams of a project; returns the id of the last one. */
 export async function importLocalFiles(files: FileList | File[], projectId: string | null): Promise<string | null> {
   let lastId: string | null = null;
-  for (const f of Array.from(files)) {
+  // infrastructure / project files become one diagram per kind (several .tf files form one configuration)
+  const all = Array.from(files);
+  const code = await readCodeFiles(all.filter((f) => /(\.ya?ml|\.tf)$/i.test(f.name) || f.name === "package.json"));
+  if (code.length) {
+    const kinds = new Set(code.map((c) => detectCodeKind(c)!));
+    for (const kind of kinds) {
+      try {
+        const r = diagramFromCode(code, kind);
+        const d = await api("/api/diagrams", { method: "POST", json: { projectId, name: r.spec.title ?? kind } });
+        await api(`/api/diagrams/${d.id}/apply-spec`, { method: "POST", json: { spec: r.spec, mode: "replace", style: board.state.style } });
+        toast(`${r.spec.title}: ${r.summary}`);
+        lastId = d.id;
+      } catch (e) {
+        toast((e as Error).message);
+      }
+    }
+  }
+  const codeNames = new Set(code.map((c) => c.name));
+  for (const f of all.filter((x) => !codeNames.has((x as any).webkitRelativePath || x.name))) {
     try {
       const name = f.name.replace(/\.[a-z]+$/i, "");
       if (/\.(mmd|mermaid|md)$/i.test(f.name)) {

@@ -10,6 +10,7 @@ import {
   DiagramSpecSchema,
   STYLE_PRESETS,
   TEMPLATES,
+  diagramFromCode,
   diffScenes,
   getTemplate,
   layoutElements,
@@ -337,6 +338,40 @@ export function createMcpServer() {
       } catch (e) {
         return fail((e as Error).message);
       }
+    },
+  );
+
+  server.registerTool(
+    "diagram_from_code",
+    {
+      title: "Diagram from code",
+      description:
+        "Draw the architecture described by project files: Docker Compose (services, ports, depends_on, networks, volumes), " +
+        "Terraform *.tf (resources, modules and data sources linked by references, grouped by VPC) or package.json files " +
+        "(workspace packages, internal dependencies, notable libraries). Read the files yourself and pass their contents; " +
+        "several .tf or package.json files can be passed together. Creates a new diagram unless diagramId is given. " +
+        "Afterwards refine labels with update_elements, or tidy with auto_layout.",
+      inputSchema: {
+        files: z.array(z.object({ name: z.string().describe("file name or path, e.g. infra/main.tf"), content: z.string() })).min(1),
+        kind: z.enum(["compose", "terraform", "npm"]).optional().describe("which kind to draw when files of several kinds are passed"),
+        diagramId: z.string().optional(),
+        name: z.string().optional().describe("name of the new diagram"),
+        projectId: z.string().optional(),
+        mode: Mode,
+        style: z.string().optional(),
+      },
+    },
+    async ({ files, kind, diagramId, name, projectId, mode, style }) => {
+      let r;
+      try {
+        r = diagramFromCode(files, kind);
+      } catch (e) {
+        return fail((e as Error).message);
+      }
+      const id = diagramId ?? createDiagram({ projectId: projectOrDefault(projectId).id, name: name ?? r.spec.title ?? "From code" }).id;
+      const res = applySpec(id, r.spec, { mode: diagramId ? mode : "replace", style, source: "mcp" });
+      if (!res) return fail("Diagram not found");
+      return ok({ id, kind: r.kind, summary: r.summary, warnings: r.warnings, added: res.added, url: url(id) });
     },
   );
 

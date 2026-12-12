@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { TEMPLATES, getPreset, type LayoutDirection, type Template } from "@drawmind/core";
+import { TEMPLATES, diagramsFromCode, getPreset, type CodeImportResult, type LayoutDirection, type Template } from "@drawmind/core";
+import { readCodeFiles } from "../files";
 import { exportToSvg } from "../editor";
 import { api } from "../api";
 import { board } from "../board";
@@ -47,6 +48,89 @@ const DIRS: { id: LayoutDirection; label: string; icon: string }[] = [
   { id: "BT", label: "Bottom → top", icon: "lucide:arrow-up" },
   { id: "RL", label: "Right → left", icon: "lucide:arrow-left" },
 ];
+
+const KIND_LABEL = { compose: "Docker Compose", terraform: "Terraform", npm: "npm packages" } as const;
+const KIND_ICON = { compose: "logos:docker-icon", terraform: "logos:terraform-icon", npm: "logos:npm-icon" } as const;
+
+/** Diagrams from Docker Compose, Terraform or package.json files (picked, folder or pasted). */
+function FromCode({ style }: { style: string }) {
+  const [found, setFound] = useState<CodeImportResult[]>([]);
+  const [paste, setPaste] = useState("");
+  const [from, setFrom] = useState("");
+
+  const scan = async (files: FileList | null, label: string) => {
+    if (!files?.length) return;
+    const code = await readCodeFiles(files);
+    const r = diagramsFromCode(code);
+    setFound(r);
+    setFrom(`${label} · ${code.length} file${code.length === 1 ? "" : "s"} read`);
+    if (!r.length) toast("No docker-compose, .tf or package.json found");
+  };
+  const pick = (folder: boolean) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    if (folder) (input as any).webkitdirectory = true;
+    else input.accept = ".yml,.yaml,.tf,.json";
+    input.onchange = () => scan(input.files, folder ? "Folder" : "Files");
+    input.click();
+  };
+  const fromPaste = () => {
+    const text = paste.trim();
+    if (!text) return;
+    // pasted text has no file name: try each kind by content
+    const r = diagramsFromCode([{ name: "pasted", content: text }]);
+    setFound(r);
+    setFrom("Pasted text");
+    if (!r.length) toast("Could not recognize the text as Compose, Terraform or package.json");
+  };
+  const insert = async (r: CodeImportResult, replace: boolean) => {
+    if (replace && board.api?.getSceneElements().length && !confirm("Replace everything on the canvas?")) return;
+    try {
+      await board.insertSpec(r.spec, { style, replace });
+      toast(`Drew ${KIND_LABEL[r.kind]}: ${r.summary}`);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  return (
+    <Section title="From code">
+      <div className="dm-row">
+        <button className="dm-btn" onClick={() => pick(true)} title="Scans docker-compose, *.tf and package.json files (skips node_modules)">
+          <Icon name="lucide:folder-search" /> Project folder…
+        </button>
+        <button className="dm-btn" onClick={() => pick(false)}>
+          <Icon name="lucide:file-code" /> Files…
+        </button>
+      </div>
+      <textarea rows={3} placeholder="…or paste a docker-compose.yml, Terraform or package.json" value={paste} onChange={(e) => setPaste(e.target.value)} />
+      {paste.trim() && (
+        <button className="dm-btn dm-btn--small" onClick={fromPaste}>
+          <Icon name="lucide:scan-search" /> Read pasted text
+        </button>
+      )}
+      {from && <p className="dm-hint">{from}</p>}
+      <ul className="dm-list">
+        {found.map((r) => (
+          <li key={r.kind}>
+            <div>
+              <strong>
+                <Icon name={KIND_ICON[r.kind]} /> {KIND_LABEL[r.kind]}
+              </strong>
+              <small>{r.summary}{r.warnings.length ? ` · ${r.warnings.join(" ")}` : ""}</small>
+            </div>
+            <div className="dm-row dm-row--tight">
+              <button className="dm-btn dm-btn--small dm-btn--primary" disabled={!r.spec.nodes.length} onClick={() => insert(r, false)}>Insert</button>
+              <button className="dm-btn dm-btn--small" disabled={!r.spec.nodes.length} onClick={() => insert(r, true)}>Replace</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="dm-hint">Services, resources and packages become styled nodes linked by their dependencies; networks and VPCs become groups. Nothing leaves your machine.</p>
+    </Section>
+  );
+}
 
 export function TemplatesPanel() {
   const state = useBoard();
@@ -98,6 +182,8 @@ export function TemplatesPanel() {
           direction. Undo with <code>Ctrl+Z</code>.
         </p>
       </Section>
+
+      <FromCode style={state.style} />
 
       <Section title="Templates">
         <div className="dm-chips">

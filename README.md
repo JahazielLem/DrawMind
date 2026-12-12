@@ -39,6 +39,8 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
 - **Template gallery** (`Alt+Shift+T`): web architecture, microservices, data pipeline, CI/CD, login flow, org chart, threat model, incident response and C4 system context. Previews render in your selected style; insert next to your drawing or replace the canvas.
 - **Auto layout**: arranges the selection (or the whole canvas) as a graph that follows its arrows, in any direction and with compact, normal or roomy spacing. Cards, groups and labels move together and arrows are re-routed. `Alt+Shift+R` repeats the last layout; `Ctrl+Z` undoes it.
 
+- **Diagrams from code**: open a project folder, pick files or paste text, and DrawMind draws `docker-compose.yml` (services, ports, dependencies, networks, volumes), Terraform `*.tf` (resources and modules linked by their references, grouped by VPC) and `package.json` workspaces (packages, internal dependencies, notable libraries). Opening or dropping these files with `Ctrl+O` creates a diagram too. Parsing happens locally.
+
 ### Light / dark theme
 - **Automatic**: follows the operating system, or you set it manually (`Alt+Shift+D` toggles it).
 - **Adaptive or fixed colors**: adaptive colors invert in dark mode, like a classic whiteboard. Fixed colors look the same in both themes, so neon and brand palettes never get washed out. The canvas background can be fixed too.
@@ -174,7 +176,7 @@ url = "http://localhost:3210/mcp"
 
 Then:
 
-1. Check the connection with `codex mcp list` (or `/mcp` inside a Codex session). `drawmind` should be listed with its 18 tools.
+1. Check the connection with `codex mcp list` (or `/mcp` inside a Codex session). `drawmind` should be listed with its 19 tools.
 2. Open DrawMind in the browser and keep the diagram visible.
 3. Ask Codex, for example: *"Using DrawMind, draw the architecture of this repository in the graphite style with icons"*, or *"Make the boxes I have selected in DrawMind use the danger variant"*.
 4. Watch the diagram change live. Codex follows [`AGENTS.md`](AGENTS.md), which tells it how to use the tools well.
@@ -201,6 +203,7 @@ Use the HTTP endpoint `http://localhost:3210/mcp`. If the client only supports s
 | `apply_spec`, `apply_mermaid` | Draw or replace a diagram with automatic layout and styling. |
 | `add_elements`, `update_elements` | Fine-grained edits. |
 | `list_templates`, `use_template` | Starter diagrams drawn in any style. |
+| `diagram_from_code` | Draw Docker Compose, Terraform or package.json files as an architecture diagram. |
 | `auto_layout` | Tidy a diagram or a selection along its arrows. |
 | `compare_versions` | What changed since a saved version. |
 | `get_user_selection` | What the user has selected in the browser right now. |
