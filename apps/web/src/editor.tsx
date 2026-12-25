@@ -1,14 +1,13 @@
 /**
  * The canvas engine DrawMind is built on (an open-source, MIT-licensed
- * whiteboard; see README → Acknowledgements). Every part of the app talks to
- * the engine through this module only, so swapping or upgrading it is a
- * one-file change.
+ * whiteboard; see README → Acknowledgements). Its source is vendored in
+ * packages/engine.
+ * Every part of the app talks to the engine through this module only.
  */
-import "@excalidraw/excalidraw/index.css";
 import { Excalidraw, exportToSvg as engineExportToSvg } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
 
-// the engine loads its fonts from this path (copied into /public at build time)
+// the engine resolves its bundled font URLs against the site root (never a CDN)
 (window as any).EXCALIDRAW_ASSET_PATH = "/";
 
 /** The editor component; `onReady` receives the imperative API. */

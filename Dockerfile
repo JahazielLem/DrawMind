@@ -3,6 +3,7 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
+COPY packages/engine/package.json packages/engine/
 COPY apps/web/package.json apps/web/
 COPY apps/server/package.json apps/server/
 RUN npm ci --no-audit --no-fund
@@ -17,11 +18,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/core/package.json packages/core/
+COPY packages/engine/package.json packages/engine/
 COPY apps/web/package.json apps/web/
 COPY apps/server/package.json apps/server/
 RUN npm ci --omit=dev --no-audit --no-fund -w @drawmind/server -w @drawmind/core --include-workspace-root \
   && npm cache clean --force
-COPY packages packages
+COPY packages/core packages/core
 COPY apps/server apps/server
 COPY --from=build /app/apps/web/dist apps/web/dist
 ENV NODE_ENV=production \

@@ -1,0 +1,59 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "types": [
+      "node"
+    ],
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@excalidraw/excalidraw": [
+        "./excalidraw/index.tsx"
+      ],
+      "@excalidraw/utils": [
+        "./utils/index.ts"
+      ],
+      "@excalidraw/math": [
+        "./math/index.ts"
+      ],
+      "@excalidraw/excalidraw/*": [
+        "./excalidraw/*"
+      ],
+      "@excalidraw/utils/*": [
+        "./utils/*"
+      ],
+      "@excalidraw/math/*": [
+        "./math/*"
+      ]
+    }
+  },
+  "include": [
+    "excalidraw",
+    "math",
+    "utils",
+    "env.d.ts"
+  ],
+  "exclude": [
+    "**/tests",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "utils/test-utils.ts",
+    "**/*.test.helpers.tsx",
+    "excalidraw/vite-env.d.ts"
+  ]
+}

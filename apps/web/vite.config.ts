@@ -1,8 +1,22 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
+const here = path.dirname(fileURLToPath(import.meta.url));
+/** The canvas engine's source, vendored in packages/engine (see its UPSTREAM.md). */
+const ENGINE_SRC = path.resolve(here, "../../packages/engine");
+const engineAlias = [
+  { find: /^@excalidraw\/excalidraw$/, replacement: path.join(ENGINE_SRC, "excalidraw/index.tsx") },
+  { find: /^@excalidraw\/excalidraw\/(.*)$/, replacement: path.join(ENGINE_SRC, "excalidraw/$1") },
+  { find: /^@excalidraw\/math$/, replacement: path.join(ENGINE_SRC, "math/index.ts") },
+  { find: /^@excalidraw\/math\/(.*)$/, replacement: path.join(ENGINE_SRC, "math/$1") },
+  { find: /^@excalidraw\/utils$/, replacement: path.join(ENGINE_SRC, "utils/index.ts") },
+  { find: /^@excalidraw\/utils\/(.*)$/, replacement: path.join(ENGINE_SRC, "utils/$1") },
+];
+
 /** Files of the canvas engine package (see src/editor.tsx). */
-const ENGINE = /@excalidraw[\\/](excalidraw|mermaid-to-excalidraw)[\\/]/;
+const ENGINE = /packages[\\/]engine[\\/]|@excalidraw[\\/]mermaid-to-excalidraw[\\/]/;
 
 /**
  * The engine runs with theme="light" so it never applies its invert filter to
@@ -13,9 +27,9 @@ const ENGINE = /@excalidraw[\\/](excalidraw|mermaid-to-excalidraw)[\\/]/;
 function darkChrome(): Plugin {
   return {
     name: "drawmind-dark-chrome",
-    enforce: "pre",
+    // runs after the CSS plugin, on compiled CSS (the engine's Sass partials are inlined by then)
     transform(code, id) {
-      if (!ENGINE.test(id) || !/\.css($|\?)/.test(id)) return null;
+      if (!ENGINE.test(id) || !/\.s?css($|\?)/.test(id)) return null;
       return code.replace(/\.theme--dark(?![\w-])/g, ":is(.theme--dark,.dm-dark *)");
     },
   };
@@ -44,7 +58,7 @@ function rebrand(code: string) {
 const rebrandPlugin = (): Plugin => ({
   name: "drawmind-rebrand",
   transform(code, id) {
-    if (!ENGINE.test(id) || !/\.m?js($|\?)/.test(id)) return null;
+    if (!ENGINE.test(id) || !/\.(m?js|tsx?|json)($|\?)/.test(id)) return null;
     const out = rebrand(code);
     return out === code ? null : { code: out, map: null };
   },
@@ -57,7 +71,12 @@ export default defineConfig({
   plugins: [react(), darkChrome(), rebrandPlugin()],
   // dev pre-bundles dependencies, so the same rewrite runs there too
   optimizeDeps: { rolldownOptions: { plugins: [rebrandPlugin() as any] } },
-  define: { "process.env.IS_PREACT": JSON.stringify("false") },
+  resolve: { alias: engineAlias },
+  define: {
+    "process.env.IS_PREACT": JSON.stringify("false"),
+    "import.meta.env.PKG_NAME": JSON.stringify("@drawmind/engine"),
+    "import.meta.env.PKG_VERSION": JSON.stringify("0.18.1"),
+  },
   server: {
     port: 5173,
     proxy: {
