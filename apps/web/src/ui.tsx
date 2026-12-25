@@ -13,14 +13,49 @@ export function Icon({ name, size = 16, className = "" }: { name: string; size?:
   );
 }
 
-export function Section({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+/**
+ * A titled block of a panel. `collapsible` sections fold on a click on their
+ * title and remember it (per `id`, or per title).
+ */
+export function Section({
+  title,
+  children,
+  actions,
+  collapsible,
+  defaultOpen = true,
+  id,
+}: {
+  title: string;
+  children: ReactNode;
+  actions?: ReactNode;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+  id?: string;
+}) {
+  const key = `dm-section:${id ?? title}`;
+  const [open, setOpen] = useState(() => {
+    const v = localStorage.getItem(key);
+    return v === null ? defaultOpen : v === "1";
+  });
+  const toggle = () => {
+    setOpen(!open);
+    localStorage.setItem(key, open ? "0" : "1");
+  };
+  const shown = !collapsible || open;
   return (
-    <section className="dm-section">
+    <section className={`dm-section ${shown ? "" : "is-collapsed"}`}>
       <header className="dm-section__header">
-        <h4>{title}</h4>
-        {actions}
+        {collapsible ? (
+          <button className="dm-section__toggle" onClick={toggle} aria-expanded={open}>
+            <Icon name={open ? "lucide:chevron-down" : "lucide:chevron-right"} size={14} />
+            <h4>{title}</h4>
+          </button>
+        ) : (
+          <h4>{title}</h4>
+        )}
+        {shown && actions}
       </header>
-      {children}
+      {shown && children}
     </section>
   );
 }

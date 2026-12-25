@@ -1,6 +1,6 @@
 # Versions, timeline and git
 
-Open **Versions & Git** (`Alt+Shift+H`).
+Open **History** in the side panel (`Alt+Shift+H`). Its Timeline, Diagram versions and Git sections fold with a click on their title.
 
 ## Timeline
 

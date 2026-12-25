@@ -1,6 +1,6 @@
 # Mermaid
 
-Open **Mermaid** (`Alt+Shift+M`).
+Open **Create → Mermaid** in the side panel (`Alt+Shift+M`).
 
 ## Mermaid → diagram
 

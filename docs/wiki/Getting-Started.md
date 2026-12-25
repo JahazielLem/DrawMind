@@ -26,7 +26,7 @@ npm run dev:web      # web app on http://localhost:5173
 
 ## Your first diagram in five minutes
 
-1. **Pick a style.** Open the side panel (**DrawMind** button, top right) → **Styles** (`Alt+Shift+Y`) and click a preset, for example *Neon* or *Sketch*. New shapes, inserted icons, templates and AI results all use this style.
+1. **Pick a style.** Open the side panel (**Panels** button, top right) → **Style** (`Alt+Shift+Y`) and click a preset, for example *Neon* or *Sketch*. New shapes, inserted icons, templates and AI results all use this style.
 2. **Start from a template** (`Alt+Shift+T`): click **Insert** on *Web app architecture*. Or draw boxes yourself with `R` (rectangle) and connect them with `A` (arrow): drag from one shape to another and the arrow stays attached.
 3. **Add icons** (`Alt+Shift+I`): search "postgres" or "server" and click a result. Choose *icon*, *tile* or *card* at the top of the panel.
 4. **Highlight the main path**: select a card and press `Alt+2` (primary). `Alt+6` marks something as a danger, `Alt+4` mutes it.

@@ -1,3 +1,4 @@
+import { askText, hasDialogHost } from "./dialog";
 export const clientId = Math.random().toString(36).slice(2, 10);
 
 function token() {
@@ -11,7 +12,9 @@ export async function api<T = any>(path: string, init: RequestInit & { json?: un
   if (t) headers.Authorization = `Bearer ${t}`;
   const res = await fetch(path, { ...init, headers, body: init.json !== undefined ? JSON.stringify(init.json) : init.body });
   if (res.status === 401) {
-    const t2 = prompt("This DrawMind server requires an access token:");
+    const t2 = hasDialogHost()
+      ? (await askText({ title: "Access token", message: "This DrawMind server requires an access token.", ok: "Connect", fields: [{ name: "token", label: "Token", type: "password" }] }))?.token
+      : prompt("This DrawMind server requires an access token:");
     if (t2) {
       localStorage.setItem("dm-token", t2);
       return api(path, init);

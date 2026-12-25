@@ -1,21 +1,31 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Editor, Footer, MainMenu, Sidebar, WelcomeScreen, type EditorAPI } from "./editor";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { DefaultSidebar, Editor, Footer, MainMenu, Sidebar, WelcomeScreen, type EditorAPI } from "./editor";
 import { api } from "./api";
 import { board } from "./board";
 import { pickAndOpenFiles, saveToDisk } from "./files";
-import { FilesPanel } from "./panels/FilesPanel";
+import { WorkspacePanel } from "./panels/WorkspacePanel";
+import { CreatePanel, showCreateMode, type CreateMode } from "./panels/CreatePanel";
 import { IconsPanel } from "./panels/IconsPanel";
 import { StylesPanel } from "./panels/StylesPanel";
 import { LayersPanel } from "./panels/LayersPanel";
-import { AiPanel } from "./panels/AiPanel";
-import { MermaidPanel } from "./panels/MermaidPanel";
 import { HistoryPanel } from "./panels/HistoryPanel";
-import { TemplatesPanel, arrangeAgain } from "./panels/TemplatesPanel";
+import { arrangeAgain } from "./panels/TemplatesPanel";
 import { DiffOverlay, stopDiff } from "./diffview";
 import { applyVariantShortcut, copyStyle, pasteStyle } from "./actions";
 import { Icon } from "./ui";
+import { DialogHost } from "./dialog";
+import { back, canBack, canForward, forward, routeId, useNav, visited } from "./nav";
 
-export const SIDEBAR = "drawmind";
+/** The engine's default sidebar holds the Library, canvas search and every DrawMind panel. */
+export const SIDEBAR = "default";
+type PanelTab = "library" | "icons" | "styles" | "create" | "layers" | "history";
+
+/** Open the side panel on a tab (the last one used when none is given). */
+export function openPanel(tab?: PanelTab, createMode?: CreateMode) {
+  if (createMode) showCreateMode(createMode);
+  const t = tab ?? ((localStorage.getItem("dm-panel-tab") as PanelTab) || "icons");
+  board.api?.toggleSidebar({ name: SIDEBAR, tab: t, force: true });
+}
 type ThemePref = "system" | "light" | "dark";
 
 export function useBoard() {
@@ -51,27 +61,51 @@ function useThemePref() {
   return { pref, setPref, dark, toggle };
 }
 
-function routeId() {
-  const m = /#\/d\/([\w-]+)/.exec(location.hash);
-  return m ? m[1] : null;
-}
 
-const TABS = [
-  { id: "icons", label: "Icons", icon: "lucide:shapes" },
-  { id: "styles", label: "Styles", icon: "lucide:palette" },
-  { id: "templates", label: "Templates & layout", icon: "lucide:layout-template" },
-  { id: "layers", label: "Layers", icon: "lucide:layers" },
-  { id: "ai", label: "AI", icon: "lucide:sparkles" },
-  { id: "mermaid", label: "Mermaid", icon: "lucide:git-fork" },
-  { id: "history", label: "Versions & Git", icon: "lucide:history" },
-] as const;
+const TABS: { id: PanelTab; label: string; icon: string; key: string }[] = [
+  { id: "icons", label: "Icons", icon: "lucide:shapes", key: "I" },
+  { id: "styles", label: "Style", icon: "lucide:palette", key: "Y" },
+  { id: "create", label: "Create", icon: "lucide:wand-sparkles", key: "T" },
+  { id: "layers", label: "Layers", icon: "lucide:layers", key: "L" },
+  { id: "history", label: "History", icon: "lucide:history", key: "H" },
+];
+
+const NARROW = 900;
+function useWorkspace() {
+  const [narrow, setNarrow] = useState(() => innerWidth < NARROW);
+  const [pinned, setPinned] = useState(() => localStorage.getItem("dm-workspace") !== "0");
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  useEffect(() => {
+    const fn = () => setNarrow(innerWidth < NARROW);
+    addEventListener("resize", fn);
+    return () => removeEventListener("resize", fn);
+  }, []);
+  const open = narrow ? overlayOpen : pinned;
+  const set = (v: boolean) => {
+    if (narrow) setOverlayOpen(v);
+    else {
+      setPinned(v);
+      localStorage.setItem("dm-workspace", v ? "1" : "0");
+    }
+  };
+  return { open, narrow, set, toggle: () => set(!open) };
+}
 
 export default function App() {
   const theme = useThemePref();
   const state = useBoard();
-  const [filesOpen, setFilesOpen] = useState(false);
-  const [docked, setDocked] = useState(() => localStorage.getItem("dm-docked") === "1");
+  const workspace = useWorkspace();
+  const nav = useNav();
   const [ready, setReady] = useState(false);
+  // the engine caches its position on the page: refresh it whenever the canvas box moves or resizes
+  const canvasBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ready || !canvasBox.current) return;
+    const ro = new ResizeObserver(() => board.api?.refresh());
+    ro.observe(canvasBox.current);
+    return () => ro.disconnect();
+  }, [ready]);
+  const [docked, setDocked] = useState(() => localStorage.getItem("dm-docked") !== "0");
 
   // open the diagram from the URL, the last one, or create one
   const openFromRoute = useCallback(async () => {
@@ -84,6 +118,7 @@ export default function App() {
       if (!id) id = (await api("/api/diagrams", { method: "POST", json: { name: "Untitled" } })).id;
       history.replaceState(null, "", `#/d/${id}`);
     }
+    visited(id!);
     if (id !== board.state.diagramId) await board.load(id!);
   }, []);
 
@@ -144,28 +179,57 @@ export default function App() {
       }
       if (e.key === "Escape" && !typing) stopDiff();
       if (!(e.altKey && e.shiftKey) || mod) return;
-      const map: Record<string, string> = { i: "icons", y: "styles", t: "templates", l: "layers", a: "ai", m: "mermaid", h: "history" };
+      const map: Record<string, [PanelTab, CreateMode?]> = {
+        i: ["icons"],
+        y: ["styles"],
+        t: ["create", "templates"],
+        a: ["create", "ai"],
+        m: ["create", "mermaid"],
+        c: ["create", "code"],
+        l: ["layers"],
+        h: ["history"],
+        b: ["library"],
+      };
       if (letter === "r") {
         e.preventDefault();
         e.stopPropagation();
         arrangeAgain();
         return;
       }
-      if (k === "f") {
+      if (letter === "f") {
         e.preventDefault();
-        setFilesOpen((v) => !v);
-      } else if (k === "d") {
+        e.stopPropagation();
+        window.dispatchEvent(new CustomEvent("dm-toggle-workspace"));
+      } else if (letter === "p") {
+        e.preventDefault();
+        e.stopPropagation();
+        board.api?.toggleSidebar({ name: SIDEBAR, tab: (localStorage.getItem("dm-panel-tab") as PanelTab) || "icons" });
+      } else if (letter === "arrowleft" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        back();
+      } else if (letter === "arrowright" || e.key === "ArrowRight") {
+        e.preventDefault();
+        forward();
+      } else if (letter === "d") {
         e.preventDefault();
         e.stopPropagation();
         window.dispatchEvent(new CustomEvent("dm-toggle-theme"));
-      } else if (map[k]) {
+      } else if (map[letter]) {
         e.preventDefault();
-        board.api?.toggleSidebar({ name: SIDEBAR, tab: map[k], force: true });
+        e.stopPropagation();
+        const [tab, mode] = map[letter];
+        openPanel(tab, mode);
       }
     };
     window.addEventListener("keydown", fn, true);
     return () => window.removeEventListener("keydown", fn, true);
   }, []);
+
+  useEffect(() => {
+    const fn = () => workspace.toggle();
+    window.addEventListener("dm-toggle-workspace", fn);
+    return () => window.removeEventListener("dm-toggle-workspace", fn);
+  }, [workspace]);
 
   const statusLabel = useMemo(
     () =>
@@ -180,142 +244,175 @@ export default function App() {
     [state.status],
   );
 
+  const folders = state.path.includes("/") ? state.path.slice(0, state.path.lastIndexOf("/")).split("/") : [];
+
   return (
     <div className="dm-app">
-      <Editor
-        onReady={(a: EditorAPI) => {
-          board.attach(a);
-          setReady(true);
-        }}
-        theme="light"
-        onChange={board.onChange}
-        langCode="en"
-        UIOptions={{ canvasActions: { toggleTheme: false, saveToActiveFile: false, loadScene: false, export: false } }}
-        renderTopRightUI={() => (
-          <div className="dm-topright">
-            {state.lastRemote && <span className="dm-pill dm-pill--accent">✦ Updated by {state.lastRemote === "mcp" ? "AI agent" : state.lastRemote}</span>}
-            <span className={`dm-status dm-status--${state.status}`} title={`v${state.version}`}>{statusLabel}</span>
-            <button
-              className="dm-btn dm-btn--icon"
-              title={`Switch to ${theme.dark ? "light" : "dark"} theme (Alt+Shift+D)${theme.pref === "system" ? " — currently following the system" : ""}`}
-              onClick={theme.toggle}
-            >
-              <Icon name={theme.dark ? "lucide:moon" : "lucide:sun"} />
-            </button>
-            <button className="dm-btn" title="DrawMind panels" onClick={() => board.api?.toggleSidebar({ name: SIDEBAR })}>
-              <Icon name="lucide:panel-right" /> DrawMind
-            </button>
-          </div>
-        )}
-      >
-        <MainMenu>
-          <MainMenu.Item onSelect={() => setFilesOpen(true)} icon={<Icon name="lucide:folder-open" />} shortcut="Alt+Shift+F">
-            Files & projects
-          </MainMenu.Item>
-          <MainMenu.Item onSelect={pickAndOpenFiles} icon={<Icon name="lucide:file-up" />} shortcut="Ctrl+O">
-            Open file…
-          </MainMenu.Item>
-          <MainMenu.Item onSelect={() => void saveToDisk()} icon={<Icon name="lucide:save" />} shortcut="Ctrl+S">
-            Save to disk (.drawmind)
-          </MainMenu.Item>
-          <MainMenu.DefaultItems.SaveAsImage />
-          <MainMenu.Separator />
-          <MainMenu.Item onSelect={() => board.copyAs("png", "current")} icon={<Icon name="lucide:image" />}>
-            Copy as PNG
-          </MainMenu.Item>
-          <MainMenu.Item onSelect={() => board.copyAs("svg", "current")} icon={<Icon name="lucide:code-xml" />}>
-            Copy as SVG
-          </MainMenu.Item>
-          <MainMenu.Item onSelect={() => board.copyAs("png", theme.dark ? "light" : "dark")} icon={<Icon name="lucide:contrast" />}>
-            Copy PNG in {theme.dark ? "light" : "dark"} theme
-          </MainMenu.Item>
-          <MainMenu.Separator />
-          <MainMenu.Group title="Theme">
-            {(["system", "light", "dark"] as const).map((p) => (
-              <MainMenu.Item key={p} onSelect={() => theme.setPref(p)} icon={<Icon name={p === "system" ? "lucide:monitor" : p === "light" ? "lucide:sun" : "lucide:moon"} />}>
-                {p === "system" ? "Automatic (system)" : p === "light" ? "Light" : "Dark"} {theme.pref === p ? "✓" : ""}
-              </MainMenu.Item>
-            ))}
-          </MainMenu.Group>
-          <MainMenu.Separator />
-          <MainMenu.DefaultItems.SearchMenu />
-          <MainMenu.DefaultItems.Help />
-          <MainMenu.DefaultItems.ClearCanvas />
-          <MainMenu.Separator />
-          <MainMenu.DefaultItems.ChangeCanvasBackground />
-        </MainMenu>
-
-        <WelcomeScreen>
-          <WelcomeScreen.Center>
-            <WelcomeScreen.Center.Logo>
-              <span className="dm-logo">
-                <img src="/logo.svg" alt="" width={44} height={44} /> DrawMind
-              </span>
-            </WelcomeScreen.Center.Logo>
-            <WelcomeScreen.Center.Heading>Sketch or style your diagrams — with icons, AI and git.</WelcomeScreen.Center.Heading>
-            <WelcomeScreen.Center.Menu>
-              <WelcomeScreen.Center.MenuItem onSelect={() => board.api?.toggleSidebar({ name: SIDEBAR, tab: "ai", force: true })} shortcut="Alt+Shift+A">
-                Generate with AI
-              </WelcomeScreen.Center.MenuItem>
-              <WelcomeScreen.Center.MenuItem onSelect={() => board.api?.toggleSidebar({ name: SIDEBAR, tab: "icons", force: true })} shortcut="Alt+Shift+I">
-                Browse icons
-              </WelcomeScreen.Center.MenuItem>
-              <WelcomeScreen.Center.MenuItem onSelect={() => board.api?.toggleSidebar({ name: SIDEBAR, tab: "mermaid", force: true })} shortcut="Alt+Shift+M">
-                Import Mermaid
-              </WelcomeScreen.Center.MenuItem>
-              <WelcomeScreen.Center.MenuItem onSelect={() => setFilesOpen(true)} shortcut="Alt+Shift+F">
-                Open diagrams
-              </WelcomeScreen.Center.MenuItem>
-              <WelcomeScreen.Center.MenuItem onSelect={pickAndOpenFiles} shortcut="Ctrl+O">
-                Open file…
-              </WelcomeScreen.Center.MenuItem>
-            </WelcomeScreen.Center.Menu>
-          </WelcomeScreen.Center>
-          <WelcomeScreen.Hints.MenuHint />
-          <WelcomeScreen.Hints.ToolbarHint />
-          <WelcomeScreen.Hints.HelpHint />
-        </WelcomeScreen>
-
-        <Footer>
-          <button className="dm-files-trigger" onClick={() => setFilesOpen(true)} title="Files (Alt+Shift+F)">
-            <Icon name="lucide:folder-open" />
-            <span>{state.name || "…"}</span>
-          </button>
-        </Footer>
-
-        <Sidebar
-          name={SIDEBAR}
-          docked={docked}
-          onDock={(d: boolean) => {
-            setDocked(d);
-            localStorage.setItem("dm-docked", d ? "1" : "0");
+      {workspace.open && (
+        <>
+          {workspace.narrow && <div className="dm-scrim" onMouseDown={() => workspace.set(false)} />}
+          <WorkspacePanel overlay={workspace.narrow} onClose={() => workspace.set(false)} />
+        </>
+      )}
+      <div className="dm-canvas" ref={canvasBox}>
+        <Editor
+          onReady={(a: EditorAPI) => {
+            board.attach(a);
+            setReady(true);
           }}
-          className="dm-sidebar"
+          theme="light"
+          onChange={board.onChange}
+          langCode="en"
+          UIOptions={{ canvasActions: { toggleTheme: false, saveToActiveFile: false, loadScene: false, export: false } }}
+          renderTopRightUI={() => (
+            <div className="dm-topright">
+              {state.lastRemote && <span className="dm-pill dm-pill--accent">✦ Updated by {state.lastRemote === "mcp" ? "AI agent" : state.lastRemote}</span>}
+              <span className={`dm-status dm-status--${state.status}`} title={`Version ${state.version}`}>{statusLabel}</span>
+            </div>
+          )}
         >
-          <Sidebar.Header>
-            <span className="dm-sidebar__title">{state.name || "DrawMind"}</span>
-          </Sidebar.Header>
-          <Sidebar.Tabs>
-            <Sidebar.TabTriggers>
+          <MainMenu>
+            <MainMenu.Item onSelect={workspace.toggle} icon={<Icon name="lucide:panel-left" />} shortcut="Alt+Shift+F">
+              {workspace.open ? "Hide workspace" : "Show workspace"}
+            </MainMenu.Item>
+            <MainMenu.Item onSelect={pickAndOpenFiles} icon={<Icon name="lucide:file-up" />} shortcut="Ctrl+O">
+              Open file…
+            </MainMenu.Item>
+            <MainMenu.Item onSelect={() => void saveToDisk()} icon={<Icon name="lucide:save" />} shortcut="Ctrl+S">
+              Save to disk (.drawmind)
+            </MainMenu.Item>
+            <MainMenu.DefaultItems.SaveAsImage />
+            <MainMenu.Separator />
+            <MainMenu.Item onSelect={() => board.copyAs("png", "current")} icon={<Icon name="lucide:image" />}>
+              Copy as PNG
+            </MainMenu.Item>
+            <MainMenu.Item onSelect={() => board.copyAs("svg", "current")} icon={<Icon name="lucide:code-xml" />}>
+              Copy as SVG
+            </MainMenu.Item>
+            <MainMenu.Item onSelect={() => board.copyAs("png", theme.dark ? "light" : "dark")} icon={<Icon name="lucide:contrast" />}>
+              Copy PNG in {theme.dark ? "light" : "dark"} theme
+            </MainMenu.Item>
+            <MainMenu.Separator />
+            <MainMenu.Group title="Theme">
+              {(["system", "light", "dark"] as const).map((p) => (
+                <MainMenu.Item
+                  key={p}
+                  onSelect={() => theme.setPref(p)}
+                  icon={<Icon name={p === "system" ? "lucide:monitor" : p === "light" ? "lucide:sun" : "lucide:moon"} />}
+                  shortcut={p === theme.pref ? "✓" : p !== "system" && (p === "dark") !== theme.dark ? "Alt+Shift+D" : undefined}
+                >
+                  {p === "system" ? "Automatic (system)" : p === "light" ? "Light" : "Dark"}
+                </MainMenu.Item>
+              ))}
+            </MainMenu.Group>
+            <MainMenu.Separator />
+            <MainMenu.DefaultItems.Help />
+            <MainMenu.DefaultItems.ClearCanvas />
+            <MainMenu.DefaultItems.ChangeCanvasBackground />
+          </MainMenu>
+
+          <WelcomeScreen>
+            <WelcomeScreen.Center>
+              <WelcomeScreen.Center.Logo>
+                <span className="dm-logo">
+                  <img src="/logo.svg" alt="" width={44} height={44} /> DrawMind
+                </span>
+              </WelcomeScreen.Center.Logo>
+              <WelcomeScreen.Center.Heading>Sketch or style your diagrams — with icons, AI and git.</WelcomeScreen.Center.Heading>
+              <WelcomeScreen.Center.Menu>
+                <WelcomeScreen.Center.MenuItem onSelect={() => openPanel("create", "templates")} shortcut="Alt+Shift+T">
+                  Start from a template
+                </WelcomeScreen.Center.MenuItem>
+                <WelcomeScreen.Center.MenuItem onSelect={() => openPanel("create", "ai")} shortcut="Alt+Shift+A">
+                  Generate with AI
+                </WelcomeScreen.Center.MenuItem>
+                <WelcomeScreen.Center.MenuItem onSelect={() => openPanel("icons")} shortcut="Alt+Shift+I">
+                  Browse icons
+                </WelcomeScreen.Center.MenuItem>
+                <WelcomeScreen.Center.MenuItem onSelect={pickAndOpenFiles} shortcut="Ctrl+O">
+                  Open file…
+                </WelcomeScreen.Center.MenuItem>
+              </WelcomeScreen.Center.Menu>
+            </WelcomeScreen.Center>
+            <WelcomeScreen.Hints.MenuHint />
+            <WelcomeScreen.Hints.ToolbarHint />
+            <WelcomeScreen.Hints.HelpHint />
+          </WelcomeScreen>
+
+          <Footer>
+            <nav className="dm-crumbs" aria-label="Current diagram">
+              {!workspace.open && (
+                <button className="dm-crumbs__btn" title="Show workspace (Alt+Shift+F)" onClick={workspace.toggle}>
+                  <Icon name="lucide:panel-left" />
+                </button>
+              )}
+              <button className="dm-crumbs__btn" title="Back (Alt+Shift+←)" disabled={!canBack()} onClick={back} data-trail={nav.index}>
+                <Icon name="lucide:arrow-left" />
+              </button>
+              <button className="dm-crumbs__btn" title="Forward (Alt+Shift+→)" disabled={!canForward()} onClick={forward}>
+                <Icon name="lucide:arrow-right" />
+              </button>
+              <button className="dm-crumbs__path" title="Show in workspace" onClick={() => workspace.set(true)}>
+                {folders.map((f, i) => (
+                  <span key={i} className="dm-crumbs__folder">
+                    {f}
+                    <Icon name="lucide:chevron-right" size={12} />
+                  </span>
+                ))}
+                <span className="dm-crumbs__name">{state.name || "…"}</span>
+              </button>
+            </nav>
+          </Footer>
+
+          <DefaultSidebar.Trigger
+            icon={<Icon name="lucide:panel-right" />}
+            title="Panels (Alt+Shift+P)"
+            tab={(localStorage.getItem("dm-panel-tab") as PanelTab) || "icons"}
+          >
+            Panels
+          </DefaultSidebar.Trigger>
+
+          <DefaultSidebar
+            docked={docked}
+            className="dm-sidebar"
+            onDock={(d: boolean) => {
+              setDocked(d);
+              localStorage.setItem("dm-docked", d ? "1" : "0");
+            }}
+            onStateChange={(s: { tab?: string } | null) => {
+              if (s?.tab) localStorage.setItem("dm-panel-tab", s.tab);
+            }}
+          >
+            <DefaultSidebar.TabTriggers>
               {TABS.map((t) => (
-                <Sidebar.TabTrigger key={t.id} tab={t.id} title={t.label}>
-                  <Icon name={t.icon} />
+                <Sidebar.TabTrigger key={t.id} tab={t.id} title={`${t.label} (Alt+Shift+${t.key})`}>
+                  <Icon name={t.icon} size={18} />
                 </Sidebar.TabTrigger>
               ))}
-            </Sidebar.TabTriggers>
-            <Sidebar.Tab tab="icons"><IconsPanel /></Sidebar.Tab>
-            <Sidebar.Tab tab="styles"><StylesPanel /></Sidebar.Tab>
-            <Sidebar.Tab tab="templates"><TemplatesPanel /></Sidebar.Tab>
-            <Sidebar.Tab tab="layers"><LayersPanel /></Sidebar.Tab>
-            <Sidebar.Tab tab="ai"><AiPanel /></Sidebar.Tab>
-            <Sidebar.Tab tab="mermaid"><MermaidPanel /></Sidebar.Tab>
-            <Sidebar.Tab tab="history"><HistoryPanel /></Sidebar.Tab>
-          </Sidebar.Tabs>
-        </Sidebar>
-      </Editor>
+            </DefaultSidebar.TabTriggers>
+            {TABS.map((t) => (
+              <Sidebar.Tab key={t.id} tab={t.id}>
+                <div className="dm-tab">
+                  <h3 className="dm-tab__title">
+                    {t.label}
+                    <kbd>Alt+Shift+{t.key}</kbd>
+                  </h3>
+                  <>
+                      {t.id === "icons" && <IconsPanel />}
+                      {t.id === "styles" && <StylesPanel />}
+                      {t.id === "create" && <CreatePanel />}
+                      {t.id === "layers" && <LayersPanel />}
+                      {t.id === "history" && <HistoryPanel />}
+                  </>
+                </div>
+              </Sidebar.Tab>
+            ))}
+          </DefaultSidebar>
+        </Editor>
+      </div>
 
       <DiffOverlay />
-      {filesOpen && <FilesPanel onClose={() => setFilesOpen(false)} />}
+      <DialogHost />
     </div>
   );
 }

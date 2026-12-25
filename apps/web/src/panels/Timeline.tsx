@@ -83,6 +83,7 @@ export function TimelineSection({ diagramId, projectId, path, name, style }: { d
   return (
     <Section
       title="Timeline"
+      collapsible
       actions={
         <span className="dm-row dm-row--tight">
           <button className="dm-btn dm-btn--icon" title="Add the last changes to the canvas as a timeline block (for reviews)" onClick={insert} disabled={!entries?.length}>

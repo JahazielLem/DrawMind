@@ -4,7 +4,7 @@ There are two ways to let an AI draw: the built-in generator, and external agent
 
 ## Built-in generator
 
-Open **AI** (`Alt+Shift+A`).
+Open **Create → AI** in the side panel (`Alt+Shift+A`).
 
 1. Describe the diagram, for example *"OAuth login flow with MFA, including decisions"*, and press `Ctrl+Enter`.
 2. Choose the style (it defaults to the selected style).

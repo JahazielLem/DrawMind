@@ -14,7 +14,7 @@ The result is an ordinary styled diagram: edit it, restyle it, arrange it, versi
 
 ## How to use it
 
-In **Templates & layout → From code**:
+In **Create → Code** (`Alt+Shift+C`):
 
 - **Project folder…** scans a whole folder (it skips `node_modules`, `.git`, `.terraform`, `dist` and `build`) and lists what it found, for example *Docker Compose · 5 services, 2 volumes*, *Terraform · 12 resources, 1 module* and *npm packages · 3 packages, 6 libraries*.
 - **Files…** reads the files you pick.
@@ -22,7 +22,7 @@ In **Templates & layout → From code**:
 
 Then click **Insert** (next to your drawing) or **Replace** (clears the canvas first). The selected style is used.
 
-Shortcut: opening or dropping these files with `Ctrl+O` or in the file browser creates a new diagram directly, one per kind.
+Shortcut: opening or dropping these files with `Ctrl+O` or onto the workspace creates a new diagram directly, one per kind.
 
 ## Tips
 

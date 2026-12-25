@@ -17,6 +17,7 @@ export function Editor({ onReady, ...rest }: Omit<ExcalidrawProps, "excalidrawAP
 }
 
 export {
+  DefaultSidebar,
   Footer,
   MainMenu,
   Sidebar,

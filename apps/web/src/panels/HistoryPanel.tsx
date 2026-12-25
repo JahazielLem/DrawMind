@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { askConfirm } from "../dialog";
 import { api, type ProjectInfo } from "../api";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
@@ -69,15 +70,15 @@ export function HistoryPanel() {
       startDiff(`commit ${c.hash.slice(0, 7)}`, JSON.parse(r.content).elements ?? []);
     });
 
-  const restore = (vid: number) =>
-    confirm("Restore this version? A copy of the current state is saved first.") &&
+  const restore = async (vid: number) =>
+    (await askConfirm({ title: "Restore this version?", message: "A copy of the current state is saved first.", ok: "Restore" })) &&
     run("restore", async () => {
       await api(`/api/diagrams/${state.diagramId}/versions/${vid}/restore`, { method: "POST" });
       await board.load(state.diagramId!);
     }, "Version restored");
 
-  const restoreCommit = (hash: string) =>
-    confirm("Load the diagram as it was in this commit?") &&
+  const restoreCommit = async (hash: string) =>
+    (await askConfirm({ title: "Load this commit?", message: "The diagram is replaced by its state in this commit. Undo with Ctrl+Z.", ok: "Load" })) &&
     run("restore", async () => {
       const r = await api(`/api/projects/${state.projectId}/git/show?ref=${hash}&path=${encodeURIComponent(state.path)}`);
       const data = JSON.parse(r.content);
@@ -120,7 +121,7 @@ export function HistoryPanel() {
         </Section>
       )}
       {state.diagramId && <TimelineSection diagramId={state.diagramId} projectId={state.projectId} path={state.path} name={state.name} style={state.style} />}
-      <Section title="Diagram versions">
+      <Section title="Diagram versions" collapsible>
         <div className="dm-row">
           <input placeholder="Version name" value={msg} onChange={(e) => setMsg(e.target.value)} />
           <button className="dm-btn" disabled={!!busy} onClick={() => run("snap", () => api(`/api/diagrams/${state.diagramId}/versions`, { method: "POST", json: { message: msg || "Manual version" } }).then(() => setMsg("")), "Version saved")}>
@@ -146,6 +147,7 @@ export function HistoryPanel() {
 
       <Section
         title="Git"
+        collapsible
         actions={
           <button className="dm-btn dm-btn--icon" title="Configure remote" onClick={() => setShowCfg((v) => !v)}>
             <Icon name="lucide:settings" />

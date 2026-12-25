@@ -28,7 +28,7 @@ Only `docker-compose*.yml` / `compose*.yaml`, `*.tf` and `package.json` are read
 On some keyboard layouts `Ctrl+Alt` acts as `AltGr`. Use the **Copy style** / **Paste style** buttons in the Styles panel.
 
 **Git push fails.**
-Check the remote URL, branch and token in the gear menu of Versions & Git. The token needs write access to the repository.
+Check the remote URL, branch and token in the gear menu of History → Git. The token needs write access to the repository.
 
 **Where are my files?**
 In the server's `/data` volume (Docker) or `apps/server/data` (development). See [Self-hosting](Self-Hosting.md).

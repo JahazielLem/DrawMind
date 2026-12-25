@@ -1,4 +1,5 @@
 import { FONT, STYLE_PRESETS, VARIANTS, getPreset, type Variant } from "@drawmind/core";
+import { ArrangeSection } from "./TemplatesPanel";
 import { VARIANT_LABEL, applyPreset, copyStyle, pasteStyle, refreshTexts, targets } from "../actions";
 import { board } from "../board";
 import { Icon, Section, toast } from "../ui";
@@ -92,7 +93,7 @@ export function StylesPanel() {
         </button>
       </Section>
 
-      <Section title="Stroke">
+      <Section title="Stroke" collapsible>
         <div className="dm-row">
           <button className="dm-btn" onClick={() => sketch(true)}>
             <Icon name="lucide:pen-tool" /> Hand-drawn
@@ -104,7 +105,7 @@ export function StylesPanel() {
         <p className="dm-hint">Switches the selection (or everything) between the hand-drawn sketch look and clean lines.</p>
       </Section>
 
-      <Section title="Light / dark theme">
+      <Section title="Light / dark theme" collapsible defaultOpen={false}>
         <div className="dm-row">
           <button className="dm-btn" onClick={() => lock(true)}>
             <Icon name="lucide:lock" /> Fix colors
@@ -125,6 +126,8 @@ export function StylesPanel() {
           <button className="dm-btn dm-btn--small" onClick={() => board.setCanvasBackground(preset.canvas, preset.lockColors)}>Style background</button>
         </div>
       </Section>
+
+      <ArrangeSection />
     </div>
   );
 }

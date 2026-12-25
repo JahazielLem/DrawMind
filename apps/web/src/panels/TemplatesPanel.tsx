@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { askConfirm } from "../dialog";
 import { TEMPLATES, diagramsFromCode, getPreset, type CodeImportResult, type LayoutDirection, type Template } from "@drawmind/core";
 import { readCodeFiles } from "../files";
 import { exportToSvg } from "../editor";
@@ -85,7 +86,7 @@ function FromCode({ style }: { style: string }) {
     if (!r.length) toast("Could not recognize the text as Compose, Terraform or package.json");
   };
   const insert = async (r: CodeImportResult, replace: boolean) => {
-    if (replace && board.api?.getSceneElements().length && !confirm("Replace everything on the canvas?")) return;
+    if (replace && board.api?.getSceneElements().length && !(await askConfirm({ title: "Replace the canvas?", message: "Everything on the canvas is replaced with the drawing from your code. Undo with Ctrl+Z.", ok: "Replace", danger: true }))) return;
     try {
       await board.insertSpec(r.spec, { style, replace });
       toast(`Drew ${KIND_LABEL[r.kind]}: ${r.summary}`);
@@ -132,13 +133,10 @@ function FromCode({ style }: { style: string }) {
   );
 }
 
-export function TemplatesPanel() {
-  const state = useBoard();
+export function ArrangeSection() {
   const [spacing, setSpacing] = useState<Spacing>(() => (localStorage.getItem("dm-layout-spacing") as Spacing) ?? "normal");
   const [dir, setDir] = useState<LayoutDirection>(() => (localStorage.getItem("dm-layout-dir") as LayoutDirection) ?? "TB");
-  const [category, setCategory] = useState("All");
-  const categories = ["All", ...new Set(TEMPLATES.map((t) => t.category))];
-  const shown = TEMPLATES.filter((t) => category === "All" || t.category === category);
+  useBoard();
 
   const arrange = (d: LayoutDirection) => {
     setDir(d);
@@ -146,8 +144,42 @@ export function TemplatesPanel() {
     autoLayout(d, spacing);
   };
 
+  return (
+    <Section title={board.selectedIds().size ? "Arrange selection" : "Arrange canvas"} collapsible>
+      <div className="dm-row dm-row--tight">
+        {DIRS.map((d) => (
+          <button key={d.id} className={`dm-btn dm-btn--icon ${dir === d.id ? "is-active" : ""}`} title={`${d.label}${d.id === dir ? " (Alt+Shift+R)" : ""}`} onClick={() => arrange(d.id)}>
+            <Icon name={d.icon} />
+          </button>
+        ))}
+        <select
+          value={spacing}
+          onChange={(e) => {
+            setSpacing(e.target.value as Spacing);
+            localStorage.setItem("dm-layout-spacing", e.target.value);
+          }}
+        >
+          <option value="compact">Compact</option>
+          <option value="normal">Normal</option>
+          <option value="roomy">Roomy</option>
+        </select>
+      </div>
+      <p className="dm-hint">
+        Lays shapes out as a graph that follows their arrows; cards, groups and labels move together. <code>Alt+Shift+R</code> repeats the last
+        direction. Undo with <code>Ctrl+Z</code>.
+      </p>
+    </Section>
+  );
+}
+
+export function TemplatesSection() {
+  const state = useBoard();
+  const [category, setCategory] = useState("All");
+  const categories = ["All", ...new Set(TEMPLATES.map((t) => t.category))];
+  const shown = TEMPLATES.filter((t) => category === "All" || t.category === category);
+
   const insert = async (t: Template, replace: boolean) => {
-    if (replace && board.api?.getSceneElements().length && !confirm("Replace everything on the canvas with this template?")) return;
+    if (replace && board.api?.getSceneElements().length && !(await askConfirm({ title: "Replace the canvas?", message: `Everything on the canvas is replaced with "${t.name}". Undo with Ctrl+Z.`, ok: "Replace", danger: true }))) return;
     try {
       await board.insertSpec(t.spec, { style: state.style, replace });
       toast(`Inserted "${t.name}" in ${getPreset(state.style).name}`);
@@ -157,65 +189,42 @@ export function TemplatesPanel() {
   };
 
   return (
-    <div className="dm-panel">
-      <Section title={board.selectedIds().size ? "Arrange selection" : "Arrange canvas"}>
-        <div className="dm-row dm-row--tight">
-          {DIRS.map((d) => (
-            <button key={d.id} className={`dm-btn dm-btn--icon ${dir === d.id ? "is-active" : ""}`} title={`${d.label}${d.id === dir ? " (Alt+Shift+R)" : ""}`} onClick={() => arrange(d.id)}>
-              <Icon name={d.icon} />
-            </button>
-          ))}
-          <select
-            value={spacing}
-            onChange={(e) => {
-              setSpacing(e.target.value as Spacing);
-              localStorage.setItem("dm-layout-spacing", e.target.value);
-            }}
-          >
-            <option value="compact">Compact</option>
-            <option value="normal">Normal</option>
-            <option value="roomy">Roomy</option>
-          </select>
-        </div>
-        <p className="dm-hint">
-          Lays shapes out as a graph that follows their arrows; cards, groups and labels move together. <code>Alt+Shift+R</code> repeats the last
-          direction. Undo with <code>Ctrl+Z</code>.
-        </p>
-      </Section>
-
-      <FromCode style={state.style} />
-
-      <Section title="Templates">
-        <div className="dm-chips">
-          {categories.map((c) => (
-            <button key={c} className={`dm-chip ${c === category ? "is-active" : ""}`} onClick={() => setCategory(c)}>
-              {c}
-            </button>
-          ))}
-        </div>
-        <p className="dm-hint">Rendered in the selected style ({getPreset(state.style).name}). Change it in the Styles tab.</p>
-        <div className="dm-template-list">
-          {shown.map((t) => (
-            <div key={t.id} className="dm-template">
-              <Preview t={t} style={state.style} />
-              <div className="dm-template__body">
-                <strong>{t.name}</strong>
-                <small>{t.description}</small>
-                <div className="dm-row dm-row--tight">
-                  <button className="dm-btn dm-btn--small dm-btn--primary" onClick={() => insert(t, false)}>
-                    <Icon name="lucide:plus" /> Insert
-                  </button>
-                  <button className="dm-btn dm-btn--small" onClick={() => insert(t, true)}>
-                    Replace canvas
-                  </button>
-                </div>
+    <Section title="Templates">
+      <div className="dm-chips">
+        {categories.map((c) => (
+          <button key={c} className={`dm-chip ${c === category ? "is-active" : ""}`} onClick={() => setCategory(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
+      <p className="dm-hint">Rendered in the selected style ({getPreset(state.style).name}). Change it in the Style tab.</p>
+      <div className="dm-template-list">
+        {shown.map((t) => (
+          <div key={t.id} className="dm-template">
+            <Preview t={t} style={state.style} />
+            <div className="dm-template__body">
+              <strong>{t.name}</strong>
+              <small>{t.description}</small>
+              <div className="dm-row dm-row--tight">
+                <button className="dm-btn dm-btn--small dm-btn--primary" onClick={() => insert(t, false)}>
+                  <Icon name="lucide:plus" /> Insert
+                </button>
+                <button className="dm-btn dm-btn--small" onClick={() => insert(t, true)}>
+                  Replace canvas
+                </button>
               </div>
             </div>
-          ))}
-        </div>
-      </Section>
-    </div>
+          </div>
+        ))}
+      </div>
+    </Section>
   );
+}
+
+/** The "From code" section, with the selected style. */
+export function FromCodeSection() {
+  const state = useBoard();
+  return <FromCode style={state.style} />;
 }
 
 /** Last direction used, for the Alt+Shift+R shortcut. */

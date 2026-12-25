@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { askConfirm } from "../dialog";
 import { CaptureUpdateAction } from "../editor";
 import { board } from "../board";
 import type { Layer } from "../engine";
@@ -23,10 +24,10 @@ export function LayersPanel() {
     board.setLayers([...state.layers, l], l.id);
   };
 
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     if (id === "base") return;
     const ids = new Set((board.api?.getSceneElements() ?? []).filter((e: any) => e.customData?.dm?.layer === id).map((e: any) => e.id));
-    if (ids.size && !confirm(`The layer's ${ids.size} elements will move to "Base". Continue?`)) return;
+    if (ids.size && !(await askConfirm({ title: "Delete layer?", message: `Its ${ids.size} elements move to "Base".`, ok: "Delete layer", danger: true }))) return;
     board.updateCanonical(ids, (c) => ({ ...c, customData: { ...c.customData, dm: { ...c.customData?.dm, layer: undefined } } }), false);
     const rest = state.layers.filter((l) => l.id !== id);
     board.setLayers(rest, state.activeLayer === id ? "base" : state.activeLayer, { reorder: true });

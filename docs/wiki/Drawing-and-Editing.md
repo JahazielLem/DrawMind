@@ -37,9 +37,9 @@ To apply a whole designed look at once, use the [style presets and variants](Sty
   - `.drawmind` (DrawMind scene), compatible `.excalidraw` / `.json` scenes, PNG or SVG with an embedded scene;
   - Mermaid `.mmd` / `.mermaid` / `.md` (see [Mermaid](Mermaid.md));
   - `docker-compose.yml`, Terraform `.tf` and `package.json` (see [Diagrams from code](Diagrams-from-Code.md)).
-- You can also drag files onto the file browser (`Alt+Shift+F`).
+- You can also drag files onto the workspace (`Alt+Shift+F`).
 - `Ctrl+S` saves the current diagram to a `.drawmind` file on your computer. The diagram is also always saved on the server.
 
 ## Search
 
-**Main menu → Find on canvas** (or `Ctrl+F`) finds text in the current diagram. To find diagrams by name, use the search box in the file browser.
+The **Search** tab of the side panel (or `Ctrl+F`) finds text in the current diagram. To find diagrams by name, use the search box in the workspace.

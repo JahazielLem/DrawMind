@@ -26,9 +26,10 @@ This wiki explains how to use it, from your first diagram to connecting Codex or
 ## The interface in one minute
 
 - **Toolbar** (top center): selection, hand, rectangle, diamond, ellipse, arrow, line, pencil, text, image, eraser. Number keys pick them.
-- **Main menu** (top left): files, open and save, copy as PNG / SVG, theme, help.
-- **Top right**: save status, the light/dark toggle and the **DrawMind** button, which opens the side panel.
-- **Side panel** tabs: Icons, Styles, Templates & layout, Layers, AI, Mermaid, Versions & Git. Each tab has an `Alt+Shift+…` shortcut.
-- **Footer** (bottom left): zoom, undo/redo and the name of the open diagram. Click the name to open the file browser.
+- **Workspace** (left): the project, its folders and diagrams, recent diagrams and search. Hide it with `Alt+Shift+F`.
+- **Main menu** (top left of the canvas): show the workspace, open and save, copy as PNG / SVG, theme, help.
+- **Top right**: save status and the **Panels** button, which opens the side panel.
+- **Side panel** tabs: Search, Library, Icons, Style, Create (templates, AI, Mermaid, code), Layers, History. Each tab has an `Alt+Shift+…` shortcut.
+- **Footer** (bottom left): zoom, undo/redo, back / forward between diagrams and the path of the open diagram. Click the path to show it in the workspace.
 
 Everything you draw is saved automatically to the server's database.

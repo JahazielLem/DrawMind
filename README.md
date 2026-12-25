@@ -20,7 +20,7 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
 - **The full set of whiteboard shortcuts**: tools on number keys, `Ctrl+D` to duplicate, `Ctrl+G` to group, arrow binding, alignment, and so on. DrawMind adds its own shortcuts (table below).
 - **Copy & paste** inside the canvas, between tabs and from other apps (text, images, SVG).
 - **Copy as PNG / SVG**: select a block of the diagram and copy it as an image from the main menu. You can also copy it in the *other* theme, for example a light PNG while you work in dark mode.
-- **Open and save files from the UI**: `Ctrl+O` opens `.drawmind`, compatible `.excalidraw`/`.json` scenes, Mermaid `.mmd` and PNG/SVG with an embedded scene. `Ctrl+S` saves a `.drawmind` file. You can also drag and drop files into the file browser.
+- **Open and save files from the UI**: `Ctrl+O` opens `.drawmind`, compatible `.excalidraw`/`.json` scenes, Mermaid `.mmd` and PNG/SVG with an embedded scene. `Ctrl+S` saves a `.drawmind` file. You can also drag and drop files onto the workspace.
 
 ### Styles
 - **Style presets**:
@@ -73,7 +73,7 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
 - Agents get a drawing guide (`drawmind_guide`) and a compact **diagram spec** (nodes, edges, groups, icons, variants). DrawMind does the layout and styling, so agents produce good diagrams instead of guessing pixel positions.
 
 ### Files, versions & git
-- **Many files**: diagrams live in SQLite, organized in **projects** and folders, with search.
+- **Workspace**: a sidebar beside the canvas with projects, a folder tree, recent diagrams and search; back / forward move between the diagrams you opened. Diagrams live in SQLite.
 - **Version history**: a snapshot every 10 minutes of editing, plus named snapshots on demand, each restorable.
 - **Timeline**: versions and git commits in time order, each with `+added ~changed −removed` counts and the main changes ("Added Redis", "Changed API Gateway (text)"). Unchanged autosaves are skipped. One click adds the history to the canvas as a timeline block for architecture reviews.
 - **Visual diff**: compare the drawing with any saved version or git commit. Added, removed and changed elements are highlighted on the canvas (moved ones also show where they were), with a clickable list of changes.
@@ -131,18 +131,22 @@ All standard whiteboard shortcuts work (press `?` in the app for the full list).
 |---|---|
 | `Ctrl+O` | Open a file from disk |
 | `Ctrl+S` | Save to disk (`.drawmind`) |
-| `Alt+Shift+F` | Files & projects |
+| `Alt+Shift+F` | Show / hide the workspace (projects, folders, diagrams) |
+| `Alt+Shift+←` / `Alt+Shift+→` | Back / forward between diagrams |
+| `Alt+Shift+P` | Show / hide the side panel (last tab) |
 | `Alt+Shift+I` | Icons |
-| `Alt+Shift+Y` | Styles |
-| `Alt+Shift+T` | Templates & layout |
+| `Alt+Shift+Y` | Style |
+| `Alt+Shift+T` | Create → Templates |
+| `Alt+Shift+A` | Create → AI |
+| `Alt+Shift+M` | Create → Mermaid |
+| `Alt+Shift+C` | Create → From code |
+| `Alt+Shift+L` | Layers |
+| `Alt+Shift+H` | History (timeline, versions, git) |
+| `Alt+Shift+B` | Library |
 | `Alt+Shift+R` | Auto layout (last direction) |
 | `Alt+1` … `Alt+7` | Variant: default, primary, accent, muted, highlight, danger, success |
 | `Ctrl+Alt+C` / `Ctrl+Alt+V` | Copy / paste style |
 | `Esc` | Close a version comparison |
-| `Alt+Shift+L` | Layers |
-| `Alt+Shift+A` | AI |
-| `Alt+Shift+M` | Mermaid |
-| `Alt+Shift+H` | Versions & git |
 | `Alt+Shift+D` | Toggle light/dark theme |
 
 ## Connect AI agents

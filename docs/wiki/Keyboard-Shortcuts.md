@@ -6,21 +6,25 @@ Press `?` in the app for the complete list of canvas shortcuts. On macOS use `Cm
 
 | Shortcut | Action |
 |---|---|
-| `Alt+Shift+F` | Files & projects |
+| `Alt+Shift+F` | Show / hide the workspace (projects, folders, diagrams) |
+| `Alt+Shift+←` / `Alt+Shift+→` | Back / forward between diagrams |
+| `Alt+Shift+P` | Show / hide the side panel (last tab) |
 | `Alt+Shift+I` | Icons |
-| `Alt+Shift+Y` | Styles |
-| `Alt+Shift+T` | Templates & layout |
+| `Alt+Shift+Y` | Style |
+| `Alt+Shift+T` | Create → Templates |
+| `Alt+Shift+A` | Create → AI |
+| `Alt+Shift+M` | Create → Mermaid |
+| `Alt+Shift+C` | Create → From code |
 | `Alt+Shift+L` | Layers |
-| `Alt+Shift+A` | AI |
-| `Alt+Shift+M` | Mermaid |
-| `Alt+Shift+H` | Versions & git |
+| `Alt+Shift+H` | History (timeline, versions, git) |
+| `Alt+Shift+B` | Library |
 | `Alt+Shift+D` | Toggle light / dark theme |
 | `Alt+Shift+R` | Auto layout (last direction and spacing) |
 | `Alt+1` … `Alt+7` | Variant: default, primary, accent, muted, highlight, danger, success |
 | `Ctrl+Alt+C` / `Ctrl+Alt+V` | Copy / paste style |
 | `Ctrl+O` | Open files from disk |
 | `Ctrl+S` | Save the diagram to a `.drawmind` file |
-| `Esc` | Close a version comparison or the file browser |
+| `Esc` | Close a version comparison or a dialog |
 
 ## Canvas essentials
 

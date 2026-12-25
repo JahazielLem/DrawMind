@@ -1,6 +1,6 @@
 # Templates and layout
 
-Open **Templates & layout** (`Alt+Shift+T`).
+Templates are in **Create → Templates** (`Alt+Shift+T`); **Arrange** is at the end of the **Style** tab (`Alt+Shift+Y`).
 
 ## Templates
 
