@@ -97,7 +97,17 @@ export class Board {
   }
 
   attach(editor: EditorAPI) {
+    // The editor can mount again (an error boundary, hot reload) with an empty
+    // scene. Reload the open diagram into it instead of saving that empty scene.
+    const remountedOn = this.api && this.api !== editor ? this.state.diagramId : null;
     this.api = editor;
+    if (remountedOn) {
+      clearTimeout(this.processTimer);
+      this.dirty = false;
+      this.loading = true;
+      this.defaultsApplied = false;
+      void this.load(remountedOn);
+    }
     // let agents know which style is selected
     api("/api/preferences", { method: "PUT", json: { style: this.state.style } }).catch(() => {});
   }
