@@ -10472,7 +10472,14 @@ class App extends React.Component<AppProps, AppState> {
       },
       () => {
         this.setState({
-          contextMenu: { top, left, items: this.getContextMenuItems(type) },
+          contextMenu: {
+            top,
+            left,
+            // DRAWMIND: let the host edit the menu
+            items: this.props.extendContextMenu
+              ? this.props.extendContextMenu(type, this.getContextMenuItems(type))
+              : this.getContextMenuItems(type),
+          },
         });
       },
     );

@@ -6,6 +6,7 @@ Press `?` in the app for the complete list of canvas shortcuts. On macOS use `Cm
 
 | Shortcut | Action |
 |---|---|
+| `Ctrl+/` | Command palette: search every action, DrawMind's included |
 | `Alt+Shift+F` | Show / hide the workspace (projects, folders, diagrams) |
 | `Alt+Shift+←` / `Alt+Shift+→` | Back / forward between diagrams |
 | `Alt+Shift+P` | Show / hide the side panel (last tab) |

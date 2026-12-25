@@ -34,6 +34,7 @@ Good diagram rules (the guide has the full list):
 
 ```
 packages/core   Pure TS shared by server and web: styles, color engine, diagram spec + layout, element factories, Mermaid ⇄ spec, scene merge
+packages/engine Source of the canvas engine (MIT) with DrawMind's extension points; see its UPSTREAM.md
 apps/server     Fastify + node:sqlite + simple-git + Claude API + MCP + icon sets (Iconify JSON)
 apps/web        React app around the canvas engine, DrawMind panels (icons, styles, layers, AI, Mermaid, versions/git, files)
 bin/            drawmind-mcp.mjs — dependency-free stdio ⇄ HTTP MCP bridge
@@ -49,7 +50,8 @@ Commands:
 
 Conventions:
 - All UI text, messages, comments and docs are in English.
-- The canvas engine package is imported **only** from `apps/web/src/editor.tsx`. Use the names it re-exports (`Editor`, `EditorAPI`, `restoreElements`, …) everywhere else. Engine UI strings are rebranded in `apps/web/vite.config.ts`.
+- The canvas engine package is imported **only** from `apps/web/src/editor.tsx`. Use the names it re-exports (`Editor`, `EditorAPI`, `restoreElements`, `menuItem`, `CommandPalette`, …) everywhere else. Engine UI strings are rebranded in `apps/web/vite.config.ts`.
+- Don't put DrawMind features in `packages/engine`. Use its extension points from `apps/web/src/native.tsx` (context menu, properties panel, toolbar, command palette). If a new extension point is unavoidable, keep it generic, mark it with a `DRAWMIND` comment, list it in `packages/engine/UPSTREAM.md` and add its types to `apps/web/src/engine-extensions.d.ts`.
 - Diagrams are stored with **canonical (light-theme) colors**. Dark mode is a display transform done in `apps/web/src/engine.ts`. Never write display colors back to the server.
 - Element metadata lives in `customData.dm` (see `packages/core/src/elements.ts`): `kind`, `role`, `variant`, `preset`, `lock` (fixed colors), `icon`, `layer`.
 - Diagram files are `.drawmind` (JSON scene). `.mmd` sidecars are generated for readable git diffs.

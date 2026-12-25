@@ -7,6 +7,7 @@ import "./ContextMenu.scss";
 import type { ShortcutName } from "../actions/shortcuts";
 import { getShortcutFromShortcutName } from "../actions/shortcuts";
 import type { Action } from "../actions/types";
+import { isExtraMenuAction } from "../extensions";
 import type { ActionManager } from "../actions/manager";
 import { useExcalidrawAppState, useExcalidrawElements } from "./App";
 import React from "react";
@@ -77,7 +78,10 @@ export const ContextMenu = React.memo(
 
             const actionName = item.name;
             let label = "";
-            if (item.label) {
+            // DRAWMIND: host entries carry their own text
+            if (isExtraMenuAction(item)) {
+              label = item.literalLabel;
+            } else if (item.label) {
               if (typeof item.label === "function") {
                 label = t(
                   item.label(
@@ -107,13 +111,17 @@ export const ContextMenu = React.memo(
                 <button
                   type="button"
                   className={clsx("context-menu-item", {
-                    dangerous: actionName === "deleteSelectedElements",
+                    dangerous:
+                      actionName === "deleteSelectedElements" ||
+                      (isExtraMenuAction(item) && item.danger),
                     checkmark: item.checked?.(appState),
                   })}
                 >
                   <div className="context-menu-item__label">{label}</div>
                   <kbd className="context-menu-item__shortcut">
-                    {actionName
+                    {isExtraMenuAction(item)
+                      ? item.shortcutHint ?? ""
+                      : actionName
                       ? getShortcutFromShortcutName(actionName as ShortcutName)
                       : ""}
                   </kbd>

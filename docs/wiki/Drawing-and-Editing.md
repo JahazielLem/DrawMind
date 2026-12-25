@@ -21,7 +21,16 @@
 
 The panel on the left (visible when something is selected) changes stroke and background color, fill, stroke width and style, sloppiness (hand-drawn level), edges (sharp or round), arrow type, font, size and opacity.
 
-To apply a whole designed look at once, use the [style presets and variants](Styles-and-Themes.md) instead.
+At the end of the panel, the **DrawMind** section shows the variants of the current style as swatches (`Alt+1`…`Alt+7`), plus **Restyle** (apply the current style to the selection), copy / paste style and, for several elements, arrange.
+
+To apply a whole designed look at once, use the [style presets and variants](Styles-and-Themes.md).
+
+## Right-click menu, toolbar and command palette
+
+- **Right-click an element**: besides the usual actions you get *Copy style* / *Paste style* (they keep DrawMind styles and variants and work in both themes), *Restyle with current style*, *Highlight as primary* / *danger*, *Clear highlight* and *Arrange selection*.
+- **Right-click the empty canvas**: *Insert icon…*, *Start from a template…*, *Generate with AI…* and *Arrange canvas*.
+- **Toolbar**: after the drawing tools, the **Icons** and **Templates** buttons open those tabs of the side panel.
+- **Command palette** (`Ctrl+/`): type to find any action. DrawMind adds its commands, such as a new diagram, switching diagrams, panels, arrange, restyle, variants, copy as PNG / SVG and the theme.
 
 ## Copy, paste and images
 

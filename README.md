@@ -18,6 +18,7 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
 ### Canvas & editing
 - **Infinite canvas** with smooth pan/zoom and good performance on large scenes.
 - **The full set of whiteboard shortcuts**: tools on number keys, `Ctrl+D` to duplicate, `Ctrl+G` to group, arrow binding, alignment, and so on. DrawMind adds its own shortcuts (table below).
+- **DrawMind built into the editor**: style actions in the right-click menu, variant swatches and *Restyle* in the properties panel, Icons and Templates buttons in the toolbar, and every DrawMind command in the command palette (`Ctrl+/`).
 - **Copy & paste** inside the canvas, between tabs and from other apps (text, images, SVG).
 - **Copy as PNG / SVG**: select a block of the diagram and copy it as an image from the main menu. You can also copy it in the *other* theme, for example a light PNG while you work in dark mode.
 - **Open and save files from the UI**: `Ctrl+O` opens `.drawmind`, compatible `.excalidraw`/`.json` scenes, Mermaid `.mmd` and PNG/SVG with an embedded scene. `Ctrl+S` saves a `.drawmind` file. You can also drag and drop files onto the workspace.
@@ -129,6 +130,7 @@ All standard whiteboard shortcuts work (press `?` in the app for the full list).
 
 | Shortcut | Action |
 |---|---|
+| `Ctrl+/` | Command palette, with DrawMind's commands |
 | `Ctrl+O` | Open a file from disk |
 | `Ctrl+S` | Save to disk (`.drawmind`) |
 | `Alt+Shift+F` | Show / hide the workspace (projects, folders, diagrams) |
@@ -223,12 +225,13 @@ Use the HTTP endpoint `http://localhost:3210/mcp`. If the client only supports s
 
 ```
 packages/core   Styles, color engine, diagram spec, layout, element factories, Mermaid ⇄ spec, scene merge
+packages/engine The canvas editor's source with DrawMind's extension points (see UPSTREAM.md)
 apps/server     Fastify + SQLite (node:sqlite) + git (simple-git) + Claude API + MCP + icon sets
 apps/web        React app: canvas editor + DrawMind panels (files, icons, styles, layers, AI, Mermaid, versions/git)
 bin/            drawmind-mcp.mjs, a stdio ⇄ HTTP MCP bridge
 ```
 
-- **The editor is a dependency, not a fork.** The canvas engine is consumed as an npm package and extended through its public API (sidebar, menus, footer, scene updates). Only `apps/web/src/editor.tsx` imports it, so upgrading it means changing a version number.
+- **A small fork of the editor.** The canvas engine's source lives in `packages/engine`. Its changes are a handful of generic extension points: context-menu entries, a properties-panel section and toolbar buttons. Every DrawMind feature plugs into them from `apps/web/src/native.tsx`, which keeps upstream updates easy (`packages/engine/UPSTREAM.md`). Only `apps/web/src/editor.tsx` imports the engine.
 - **Per-element dark mode.** A typical whiteboard dark mode inverts the whole canvas with a CSS filter, which ruins designed palettes. DrawMind runs the canvas in light mode, keeps the dark UI chrome, and converts colors element by element (`apps/web/src/engine.ts`). The server and git always store canonical (light-theme) colors.
 - **Sync.** Saves carry a base version. If an agent changed the diagram in the meantime, changes are merged per element and the higher element version wins. Remote changes arrive over Server-Sent Events.
 
@@ -241,7 +244,7 @@ bin/            drawmind-mcp.mjs, a stdio ⇄ HTTP MCP bridge
 
 ## Acknowledgements
 
-DrawMind exists thanks to **[Excalidraw](https://github.com/excalidraw/excalidraw)**, the open-source virtual whiteboard by the Excalidraw team and contributors. Its editor powers DrawMind's canvas, tools, shortcuts and hand-drawn rendering. It is used unmodified as an npm package under the MIT license, copyright (c) 2020 Excalidraw. Thank you for building and open-sourcing such a great tool. If you like DrawMind, please support the original project.
+DrawMind exists thanks to **[Excalidraw](https://github.com/excalidraw/excalidraw)**, the open-source virtual whiteboard by the Excalidraw team and contributors. Its editor powers DrawMind's canvas, tools, shortcuts and hand-drawn rendering. Its source (v0.18.1) is included in `packages/engine` under the MIT license, copyright (c) 2020 Excalidraw, with a few small extension points that are listed in `packages/engine/UPSTREAM.md`. Thank you for building and open-sourcing such a great tool. If you like DrawMind, please support the original project.
 
 DrawMind also builds on:
 

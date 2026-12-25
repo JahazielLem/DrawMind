@@ -108,6 +108,15 @@ export function WorkspacePanel({ onClose, overlay }: { onClose: () => void; over
     go(d.id);
   };
 
+  // "New diagram" from the command palette
+  const createRef = useRef(create);
+  createRef.current = create;
+  useEffect(() => {
+    const fn = () => void createRef.current();
+    window.addEventListener("dm-new-diagram", fn);
+    return () => window.removeEventListener("dm-new-diagram", fn);
+  }, []);
+
   const newProject = async () => {
     setProjectMenu(false);
     const v = await askText({ title: "New project", message: "Each project is its own git repository.", ok: "Create", fields: [{ name: "name", label: "Name" }] });

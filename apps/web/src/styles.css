@@ -1238,3 +1238,69 @@ html.dm-dark body {
     display: none;
   }
 }
+
+/* ---------- DrawMind inside the editor's own UI (native.tsx) ---------- */
+.excalidraw .dm-props {
+  border: 0;
+  margin: 0.25rem 0 0;
+  padding: 0;
+}
+.excalidraw .dm-props legend {
+  font-size: 0.75rem;
+  color: var(--text-primary-color);
+  margin-bottom: 0.25rem;
+  padding: 0;
+}
+.dm-props__variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.dm-props__variant {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 6px;
+  border: 2px solid;
+  padding: 0;
+  cursor: pointer;
+}
+.dm-props__variant.is-active {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.dm-props__row {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+.excalidraw .dm-props__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: var(--border-radius-lg);
+  border: 0;
+  background: var(--button-gray-1);
+  color: var(--text-primary-color);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.excalidraw .dm-props__btn:hover {
+  background: var(--button-gray-2);
+}
+.excalidraw .dm-toolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lg-button-size, 2.25rem);
+  height: var(--lg-button-size, 2.25rem);
+  border: 0;
+  border-radius: var(--border-radius-lg);
+  background: transparent;
+  color: var(--icon-fill-color);
+  cursor: pointer;
+}
+.excalidraw .dm-toolbtn:hover {
+  background: var(--button-hover-bg);
+}

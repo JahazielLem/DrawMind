@@ -1,7 +1,7 @@
 /**
  * The canvas engine DrawMind is built on (an open-source, MIT-licensed
  * whiteboard; see README → Acknowledgements). Its source is vendored in
- * packages/engine.
+ * packages/engine with a few extension points (packages/engine/UPSTREAM.md).
  * Every part of the app talks to the engine through this module only.
  */
 import { Excalidraw, exportToSvg as engineExportToSvg } from "@excalidraw/excalidraw";
@@ -29,6 +29,12 @@ export {
   serializeAsJSON,
 } from "@excalidraw/excalidraw";
 export type { ExcalidrawImperativeAPI as EditorAPI } from "@excalidraw/excalidraw/types";
+
+// DrawMind extension points of the engine: context menu entries, the command palette
+export { menuItem, type ExtraMenuItem } from "@excalidraw/excalidraw/extensions";
+export { CONTEXT_MENU_SEPARATOR, type ContextMenuItems } from "@excalidraw/excalidraw/components/ContextMenu";
+export { CommandPalette } from "@excalidraw/excalidraw/components/CommandPalette/CommandPalette";
+export type { CommandPaletteItem } from "@excalidraw/excalidraw/components/CommandPalette/types";
 
 /** Scene files written by DrawMind carry this type; the engine's own type is accepted too. */
 export const SCENE_TYPE = "drawmind";

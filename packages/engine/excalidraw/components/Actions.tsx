@@ -262,6 +262,8 @@ export const SelectedShapeActions = ({
           </div>
         </fieldset>
       )}
+      {/* DRAWMIND: host section at the end of the panel */}
+      {app.props.renderPropertiesExtra?.(appState, targetElements)}
     </div>
   );
 };

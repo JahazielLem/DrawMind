@@ -296,6 +296,13 @@ const LayerUI = ({
                               UIOptions={UIOptions}
                               app={app}
                             />
+                            {/* DRAWMIND: host toolbar buttons */}
+                            {app.props.renderToolbarExtra && (
+                              <>
+                                <div className="App-toolbar__divider" />
+                                {app.props.renderToolbarExtra(appState)}
+                              </>
+                            )}
                           </Stack.Row>
                         </Island>
                         {isCollaborating && (

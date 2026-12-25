@@ -24,6 +24,7 @@ import type {
   OrderedExcalidrawElement,
   ExcalidrawNonSelectionElement,
 } from "./element/types";
+import type { ExtensionProps } from "./extensions";
 import type { Action } from "./actions/types";
 import type { LinearElementEditor } from "./element/linearElementEditor";
 import type { SuggestedBinding } from "./element/binding";
@@ -494,7 +495,8 @@ export type OnUserFollowedPayload = {
   action: "FOLLOW" | "UNFOLLOW";
 };
 
-export interface ExcalidrawProps {
+// DRAWMIND: host extension points (see extensions.ts)
+export interface ExcalidrawProps extends ExtensionProps {
   onChange?: (
     elements: readonly OrderedExcalidrawElement[],
     appState: AppState,

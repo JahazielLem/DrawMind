@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { DefaultSidebar, Editor, Footer, MainMenu, Sidebar, WelcomeScreen, type EditorAPI } from "./editor";
+import { CommandPalette, DefaultSidebar, Editor, Footer, MainMenu, Sidebar, WelcomeScreen, type EditorAPI } from "./editor";
 import { api } from "./api";
 import { board } from "./board";
 import { pickAndOpenFiles, saveToDisk } from "./files";
@@ -12,6 +12,7 @@ import { HistoryPanel } from "./panels/HistoryPanel";
 import { arrangeAgain } from "./panels/TemplatesPanel";
 import { DiffOverlay, stopDiff } from "./diffview";
 import { applyVariantShortcut, copyStyle, pasteStyle } from "./actions";
+import { PropertiesExtra, ToolbarExtra, extendContextMenu, paletteItems } from "./native";
 import { Icon } from "./ui";
 import { DialogHost } from "./dialog";
 import { back, canBack, canForward, forward, routeId, useNav, visited } from "./nav";
@@ -227,8 +228,13 @@ export default function App() {
 
   useEffect(() => {
     const fn = () => workspace.toggle();
+    const show = () => workspace.set(true);
     window.addEventListener("dm-toggle-workspace", fn);
-    return () => window.removeEventListener("dm-toggle-workspace", fn);
+    window.addEventListener("dm-show-workspace", show);
+    return () => {
+      window.removeEventListener("dm-toggle-workspace", fn);
+      window.removeEventListener("dm-show-workspace", show);
+    };
   }, [workspace]);
 
   const statusLabel = useMemo(
@@ -243,6 +249,8 @@ export default function App() {
       })[state.status],
     [state.status],
   );
+
+  const palette = useMemo(() => paletteItems(), []);
 
   const folders = state.path.includes("/") ? state.path.slice(0, state.path.lastIndexOf("/")).split("/") : [];
 
@@ -264,6 +272,9 @@ export default function App() {
           onChange={board.onChange}
           langCode="en"
           UIOptions={{ canvasActions: { toggleTheme: false, saveToActiveFile: false, loadScene: false, export: false } }}
+          extendContextMenu={extendContextMenu}
+          renderPropertiesExtra={(_appState, selected) => <PropertiesExtra selected={selected} />}
+          renderToolbarExtra={() => <ToolbarExtra />}
           renderTopRightUI={() => (
             <div className="dm-topright">
               {state.lastRemote && <span className="dm-pill dm-pill--accent">✦ Updated by {state.lastRemote === "mcp" ? "AI agent" : state.lastRemote}</span>}
@@ -271,6 +282,7 @@ export default function App() {
             </div>
           )}
         >
+          <CommandPalette customCommandPaletteItems={palette} />
           <MainMenu>
             <MainMenu.Item onSelect={workspace.toggle} icon={<Icon name="lucide:panel-left" />} shortcut="Alt+Shift+F">
               {workspace.open ? "Hide workspace" : "Show workspace"}

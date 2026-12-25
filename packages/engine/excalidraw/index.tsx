@@ -52,6 +52,10 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
     renderEmbeddable,
     aiEnabled,
     showDeprecatedFonts,
+    // DRAWMIND: extension points
+    extendContextMenu,
+    renderPropertiesExtra,
+    renderToolbarExtra,
   } = props;
 
   const canvasActions = props.UIOptions?.canvasActions;
@@ -142,6 +146,9 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
           renderEmbeddable={renderEmbeddable}
           aiEnabled={aiEnabled !== false}
           showDeprecatedFonts={showDeprecatedFonts}
+          extendContextMenu={extendContextMenu}
+          renderPropertiesExtra={renderPropertiesExtra}
+          renderToolbarExtra={renderToolbarExtra}
         >
           {children}
         </App>
