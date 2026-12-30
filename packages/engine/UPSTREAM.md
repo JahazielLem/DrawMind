@@ -40,6 +40,12 @@ The web app's types for the extension points are in `apps/web/src/engine-extensi
 - Fonts are bundled from `excalidraw/fonts` by Vite and served from the app itself: nothing loads from a CDN.
 - `npm run typecheck -w @drawmind/engine` checks this package with the TypeScript version upstream uses (4.9).
 
+## Dependency maintenance
+
+DrawMind pins Nano ID 3 in both engine manifests and uses a root npm override for the Mermaid adapters that still request Nano ID 4. Keep the two lines separate so CommonJS consumers can still use version 3. The nested editor manifest also pairs esbuild with a compatible Sass plugin. It is not a separate workspace in the DrawMind build.
+
+When refreshing upstream, review the root overrides for Nano ID, Lodash ES, KaTeX and glob. Remove each override once its parent resolves a patched release on its own. Check the resulting lockfile with `npm ls nanoid lodash-es katex glob minimatch hono esbuild`, then run the CI checks.
+
 ## Updating to a new upstream version
 
 1. Clone upstream at the new tag. Copy `packages/excalidraw`, `packages/math` and `packages/utils` over `excalidraw/`, `math/` and `utils/` in a branch, and delete the tests again.
