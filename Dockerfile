@@ -23,6 +23,8 @@ COPY apps/web/package.json apps/web/
 COPY apps/server/package.json apps/server/
 RUN npm ci --omit=dev --no-audit --no-fund -w @drawmind/server -w @drawmind/core --include-workspace-root \
   && npm cache clean --force
+COPY LICENSE NOTICE README.md ./
+COPY packages/engine/LICENSE packages/engine/UPSTREAM.md packages/engine/
 COPY packages/core packages/core
 COPY apps/server apps/server
 COPY --from=build /app/apps/web/dist apps/web/dist

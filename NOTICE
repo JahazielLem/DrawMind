@@ -1,0 +1,9 @@
+DrawMind
+Copyright 2026 DrawMind contributors
+
+DrawMind includes a modified copy of Excalidraw v0.18.1.
+Copyright (c) 2020 Excalidraw. Distributed under the MIT License.
+See packages/engine/LICENSE and packages/engine/UPSTREAM.md.
+
+Bundled fonts, icons and other third-party materials retain their
+respective licenses. See the acknowledgements in README.md.

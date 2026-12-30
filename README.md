@@ -1,19 +1,67 @@
 <p align="center">
-  <img src="docs/logo.png" width="112" alt="DrawMind logo" />
+  <img src="docs/logo.png" width="96" alt="DrawMind logo" />
 </p>
 
 <h1 align="center">DrawMind</h1>
 
 <p align="center">
-  A self-hosted whiteboard for diagrams that look designed, or hand-drawn.<br/>
-  It also has 22,000+ icons, layers, Mermaid, git versioning, and an AI that draws with you through MCP.
+  <strong>A self-hosted whiteboard for diagrams that evolve with your code.</strong><br/>
+  Sketch by hand, import Mermaid or draw with an MCP agent. Review changes in Git.
 </p>
 
----
+<p align="center">
+  <a href="https://github.com/JahazielLem/DrawMind/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/JahazielLem/DrawMind/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3159a3" /></a>
+  <a href="docs/wiki/Self-Hosting.md"><img alt="Self-host with Docker" src="https://img.shields.io/badge/Docker-self--hosted-1466ad?logo=docker&amp;logoColor=white" /></a>
+</p>
 
-DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching tool and the customization of a design tool. You can draw by hand or apply a style preset: neon boxes, graphite cards, blueprint, clean light or pastel. You can also drop in icons from five large sets, or let an AI agent (the built-in generator, Codex, Claude Code or any MCP client) build the diagram live in front of you. Everything is stored in your own database and can be versioned in git: on GitHub, Gitea, Forgejo, GitLab or a local repository.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/wiki/Home.md">User guide</a> ·
+  <a href="#connect-ai-agents">Connect AI agents</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
+
+## Quick start
+
+With Docker Compose installed, clone the repository and start the app. The example uses a random token for this session. Keep it available for the browser prompt.
+
+```bash
+git clone https://github.com/JahazielLem/DrawMind.git
+cd DrawMind
+export DRAWMIND_TOKEN="$(openssl rand -hex 32)"
+docker compose up -d --build
+```
+
+Open [localhost:3210](http://localhost:3210). Read the token locally with `printf '%s\n' "$DRAWMIND_TOKEN"`. For repeat use, store it in a private, untracked `.env` file. The editor works without an AI key.
+
+> [!IMPORTANT]
+> Compose publishes port 3210 on all interfaces by default. For a local-only install, change the port mapping to `127.0.0.1:3210:3210` before starting. Read the [deployment guidance](SECURITY.md#deployment-boundaries) before sharing an instance.
+
+### Try your first diagram
+
+Open **Create → Mermaid** with <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd>. Copy the source of this example and choose **Insert styled**.
+
+```mermaid
+flowchart LR
+  A[Browser] --> B[API]
+  B --> C[SQLite]
+```
+
+Add a cache beside the API, save a version and open **History** to compare the two drawings. When you commit, DrawMind stores the editable scene and a Mermaid file you can review as text.
+
+| Start with | What you can do |
+| --- | --- |
+| [A blank canvas](docs/wiki/Drawing-and-Editing.md) | Draw by hand or apply a style preset. Organize 22,000+ icons and shapes into layers. |
+| [A codebase](docs/wiki/Diagrams-from-Code.md) | Turn Docker Compose, Terraform or npm workspaces into an editable architecture diagram. |
+| [An AI agent](docs/wiki/AI-and-Agents.md) | Ask Codex or Claude Code to edit the selection through MCP and watch the canvas update. |
+| [An existing project](docs/wiki/Versions-Timeline-and-Git.md) | Compare snapshots, restore earlier drawings or push to your own Git remote. |
+
 
 ## Features
+
+<details>
+<summary>Explore the full feature list</summary>
 
 ### Canvas & editing
 - **Infinite canvas** with smooth pan/zoom and good performance on large scenes.
@@ -89,18 +137,13 @@ DrawMind is an infinite-canvas whiteboard with the simplicity of a sketching too
 - An optional bundled **Forgejo** keeps your diagram repositories on your own server.
 - An optional **access token** protects the API and the MCP endpoint.
 
+</details>
+
 ## Documentation
 
 The [wiki](docs/wiki/Home.md) explains every feature step by step: styles and themes, icons, templates and layout, diagrams from code, Mermaid, AI agents, versions, timeline and git, shortcuts and self-hosting.
 
-## Quick start
-
-### Docker (recommended)
-
-```bash
-docker compose up -d --build
-# open http://localhost:3210
-```
+### Docker configuration
 
 Environment variables (put them in `.env` or your environment):
 
@@ -114,17 +157,28 @@ Environment variables (put them in `.env` or your environment):
 
 Data (SQLite + git repositories) is stored in the `/data` volume. To edit a project's repository from the host, mount it with `./my-diagrams:/data/repos/<project-slug>`. To also run a self-hosted Forgejo, use `docker compose --profile forgejo up -d`.
 
-### Development
+## Development
+
+Use Node.js 24, npm and Git. Run the two development servers in separate terminals.
 
 ```bash
-npm install
+npm ci
+npm run typecheck
+npm test
+npm run build
+```
+
+```bash
 npm run dev:server   # API + MCP on http://localhost:3210
 npm run dev:web      # web app on http://localhost:5173 (proxies to the API)
 ```
 
-Requires Node 22.13+ (it uses the built-in `node:sqlite`, so there are no native modules) and `git`.
+[CI](.github/workflows/ci.yml) runs on pull requests and pushes to main. It checks TypeScript, tests a Mermaid round trip, builds the production image and verifies web assets, API authentication and MCP initialization in a disposable container.
 
 ## Shortcuts
+
+<details>
+<summary>Keyboard reference</summary>
 
 All standard whiteboard shortcuts work (press `?` in the app for the full list). DrawMind adds:
 
@@ -150,6 +204,8 @@ All standard whiteboard shortcuts work (press `?` in the app for the full list).
 | `Ctrl+Alt+C` / `Ctrl+Alt+V` | Copy / paste style |
 | `Esc` | Close a version comparison |
 | `Alt+Shift+D` | Toggle light/dark theme |
+
+</details>
 
 ## Connect AI agents
 
@@ -205,6 +261,9 @@ Use the HTTP endpoint `http://localhost:3210/mcp`. If the client only supports s
 
 ### Tools
 
+<details>
+<summary>MCP tool reference</summary>
+
 | Tool | What it does |
 |---|---|
 | `drawmind_guide` | How to design good diagrams, the spec schema and the styles. Call this first. |
@@ -220,6 +279,8 @@ Use the HTTP endpoint `http://localhost:3210/mcp`. If the client only supports s
 | `get_timeline` | Versions and commits in time order with what changed at each step. |
 | `get_user_selection` | What the user has selected in the browser right now. |
 | `save_version`, `git` | Snapshots, and commit / push / pull / log. |
+
+</details>
 
 ## Architecture
 
@@ -241,6 +302,14 @@ bin/            drawmind-mcp.mjs, a stdio ⇄ HTTP MCP bridge
 - In dark mode the color picker shows light-theme swatches. A picked color is treated as a light-theme color and adapted.
 - SVGs pasted by hand do not adapt to the theme. DrawMind icons do.
 - There is no real-time multi-user collaboration with cursors. Changes from other tabs and agents are merged and shown live.
+
+## Security
+
+[Report a vulnerability privately](https://github.com/JahazielLem/DrawMind/security/advisories/new) or read the [security policy](SECURITY.md).
+
+## License
+
+DrawMind’s original code is licensed under [Apache 2.0](LICENSE). The bundled Excalidraw engine retains its [MIT license](packages/engine/LICENSE). See [NOTICE](NOTICE), the [engine changes](packages/engine/UPSTREAM.md) and the credits below for third-party materials.
 
 ## Acknowledgements
 

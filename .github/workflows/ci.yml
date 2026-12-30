@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drawmind-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Test Mermaid import and export
+        run: npm test
+      - name: Compile web assets and package the production server
+        run: docker build -t drawmind:ci .
+      - name: Check the packaged UI, API and MCP
+        run: |
+          set -eu
+          export DRAWMIND_TOKEN="$(openssl rand -hex 32)"
+          docker run -d --name drawmind-ci -p 127.0.0.1:3210:3210 -e DRAWMIND_TOKEN drawmind:ci
+          trap 'docker rm -fv drawmind-ci' EXIT
+          node --test tests/container.test.mjs

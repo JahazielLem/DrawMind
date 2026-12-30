@@ -14,6 +14,8 @@
     "build": "npm run build -w @drawmind/web",
     "start": "npm run start -w @drawmind/server",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "mcp": "node bin/drawmind-mcp.mjs"
-  }
+    "mcp": "node bin/drawmind-mcp.mjs",
+    "test": "node --import tsx --test tests/mermaid.test.mjs"
+  },
+  "license": "Apache-2.0"
 }
